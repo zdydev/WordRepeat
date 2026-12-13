@@ -1,0 +1,362 @@
+# AI / 开发词包（与 App 内置一致，也可手动粘贴导入）
+agent
+multi-agent
+agentic
+autonomous
+orchestration
+workflow
+tool calling
+function calling
+prompt
+prompt engineering
+system prompt
+context window
+token
+embedding
+vector
+retrieval
+RAG
+grounding
+hallucination
+reasoning
+chain of thought
+inference
+latency
+throughput
+streaming
+completion
+fine-tuning
+evaluation
+benchmark
+alignment
+guardrail
+capability
+planner
+executor
+handoff
+subagent
+supervisor
+fallback
+retry
+idempotent
+deterministic
+temperature
+sampling
+multimodal
+transcription
+MCP
+skill
+copilot
+assistant
+LLM
+foundation model
+transformer
+attention
+checkpoint
+dataset
+synthetic data
+distillation
+quantization
+on-device
+few-shot
+zero-shot
+in-context learning
+structured output
+agent loop
+human in the loop
+prompt injection
+jailbreak
+eval harness
+time to first token
+tokens per second
+token budget
+context overflow
+summarization
+compaction
+long-term memory
+tool registry
+agent runtime
+computer use
+coding agent
+browser agent
+voice agent
+self-critique
+tool-augmented
+retrieval augmented
+agentic RAG
+semantic search
+hybrid search
+reranking
+chunking
+knowledge base
+citation
+provenance
+model registry
+serving
+online inference
+reward model
+RLHF
+instruction tuning
+LoRA
+mixture of experts
+speculative decoding
+KV cache
+prefix caching
+continuous batching
+judge model
+golden set
+false positive
+false negative
+over-refusal
+content policy
+moderation
+architecture
+abstraction
+implementation
+interface
+contract
+endpoint
+payload
+schema
+serialization
+concurrency
+asynchronous
+coroutine
+race condition
+deadlock
+backpressure
+observability
+telemetry
+tracing
+metrics
+profiling
+refactor
+regression
+reproducible
+continuous integration
+pipeline
+deployment
+rollback
+canary
+feature flag
+migration
+backward compatible
+breaking change
+deprecation
+technical debt
+trade-off
+bottleneck
+scalability
+availability
+reliability
+resilience
+failover
+consistency
+eventual consistency
+throttle
+rate limit
+authentication
+authorization
+encryption
+sandbox
+microservice
+monolith
+dependency injection
+immutable
+side effect
+declarative
+imperative
+event driven
+webhook
+polling
+protocol
+semantic versioning
+pull request
+code review
+merge conflict
+rebase
+hotfix
+backlog
+sprint
+retrospective
+ownership
+stakeholder
+requirement
+acceptance criteria
+edge case
+happy path
+root cause
+mitigation
+workaround
+spike
+prototype
+MVP
+iteration
+rollout
+SLA
+SLO
+error budget
+on-call
+incident
+postmortem
+blameless
+escalation
+runbook
+playbook
+action item
+follow up
+blocker
+dependency
+estimate
+bandwidth
+priority
+scope
+out of scope
+assumption
+constraint
+risk
+validate
+verify
+heuristic
+algorithm
+optimization
+cold start
+hot path
+pagination
+cursor
+exactly once
+at least once
+sharding
+replication
+consensus
+graceful shutdown
+circuit breaker
+timeout
+cancellation
+exponential backoff
+health check
+readiness
+liveness
+gateway
+load balancer
+multi-tenant
+infrastructure as code
+blue green
+A/B testing
+data pipeline
+feature store
+design doc
+RFC
+ADR
+threat model
+least privilege
+zero trust
+secret management
+PII
+audit trail
+customer impact
+maintenance window
+dogfood
+general availability
+preview
+experimental
+sunset
+cutover
+backfill
+CQRS
+event sourcing
+aggregate
+DTO
+adapter
+middleware
+lifecycle
+bootstrap
+memory leak
+null safety
+type inference
+compile time
+runtime
+circular dependency
+loose coupling
+cohesion
+separation of concerns
+clean architecture
+legacy
+modernization
+integration test
+unit test
+end to end
+smoke test
+flaky test
+mock
+stub
+chaos engineering
+load test
+stress test
+performance budget
+DevOps
+SRE
+platform engineering
+developer experience
+golden path
+self-service
+toil
+automation
+single source of truth
+definition of done
+non-functional requirement
+user story
+pain point
+product-market fit
+go-to-market
+deep dive
+onboarding
+bus factor
+tribal knowledge
+maintainability
+extensibility
+testability
+accessibility
+internationalization
+localization
+progressive enhancement
+graceful degradation
+optimistic UI
+unidirectional data flow
+state management
+recomposition
+design system
+empty state
+loading state
+error state
+cognitive load
+affordance
+primary action
+destructive action
+disagree and commit
+bias for action
+working backwards
+two-way door
+one-way door
+psychological safety
+growth mindset
+feedback loop
+context switching
+deep work
+async first
+meeting hygiene
+decision log
+directly responsible individual
+close the loop
+timebox
+ship it
+make it concrete
+call out risk
+clarify intent
+disambiguate
+paraphrase
+recap
+sync up
+async update
+write it down
+own the outcome

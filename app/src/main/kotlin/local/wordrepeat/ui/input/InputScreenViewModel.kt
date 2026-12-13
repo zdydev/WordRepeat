@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import local.wordrepeat.WordRepeatApp
+import local.wordrepeat.data.DevAiWordPack
 import local.wordrepeat.player.PlayerService
 
 data class InputUiState(
@@ -18,6 +19,7 @@ data class InputUiState(
     val ProgressWord: String = "",
     val Message: String = "",
     val IsError: Boolean = false,
+    val PackCount: Int = DevAiWordPack.Count(),
 )
 
 class InputScreenViewModel : ViewModel()
@@ -28,6 +30,33 @@ class InputScreenViewModel : ViewModel()
     fun OnDraftChange(value: String)
     {
         _uiState.update { it.copy(Draft = value, Message = "") }
+    }
+
+    fun FillDevAiPack()
+    {
+        if (_uiState.value.IsImporting)
+        {
+            return
+        }
+        _uiState.update {
+            it.copy(
+                Draft = DevAiWordPack.AsImportText(),
+                Message = "已填入 ${DevAiWordPack.Title}（${DevAiWordPack.Count()} 词），确认后开始下载发音",
+                IsError = false,
+            )
+        }
+    }
+
+    fun ImportDevAiPack()
+    {
+        if (_uiState.value.IsImporting)
+        {
+            return
+        }
+        _uiState.update {
+            it.copy(Draft = DevAiWordPack.AsImportText(), Message = "", IsError = false)
+        }
+        Import()
     }
 
     fun Import()
