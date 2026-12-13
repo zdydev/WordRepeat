@@ -1,0 +1,28 @@
+---
+description: Kotlin 写法靠拢本仓库 C# 习惯；编辑 .kt 时遵守
+globs: "**/*.kt"
+alwaysApply: false
+---
+
+# Kotlin 风格
+
+手写代码用 Allman：`{` 单独一行，缩进 4 空格。分支和循环即使只有一句也加大括号。
+
+- 接口 `I` 前缀；无继承必要的类标 `sealed` 或不再开放继承
+- 私有字段 `_camelCase`；常量 `PascalCase`
+- 公开类型、函数、属性用 `PascalCase`（与 C# 相同，不用 Kotlin 官方的 camelCase）
+- 挂起函数以 `Async` 结尾，取消沿协程传递，不另造 Token 类型，禁止阻塞等待
+- 提前 return，避免深嵌套；禁止空 catch
+- 集合空结果返回 `emptyList()` 等，不返回 null
+- 业务失败返回 `ApiResult`，不靠抛异常表达可预期失败。`ResultCode == 0` 为成功
+
+```kotlin
+fun Normalize(raw: String?): String
+{
+    if (raw.isNullOrBlank())
+    {
+        return ""
+    }
+    return raw.trim().lowercase()
+}
+```
