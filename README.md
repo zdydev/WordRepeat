@@ -6,7 +6,7 @@
 
 ## 已实现（第一版）
 
-- **录入**：多行粘贴 → 去标点/小写 → 下载美音并缓存到 `files/audio/`
+- **录入**：多行粘贴 → 去标点/小写 → 下载美音并缓存到 `files/audio/`；可一键导入内置 **AI / 开发词包**（`agent`、`prompt`、`RAG` 等，列表见 `docs/ai-dev-wordpack.txt`）
 - **词库**：列表、播放次数、左滑删除（含音频文件）、重新获取发音；词条持久化在 `files/words.json`
 - **播放**：大播放键、顺序/随机、跟读间隔、语速、当前词；前台服务 + MediaSession + 音频焦点
 - **音源链**：本地缓存 → 有道 `type=2`（校验 >1KB）→ Free Dictionary → 系统 TTS
