@@ -133,7 +133,11 @@ class MeaningSpeaker(
             return Compact(raw, maxSenses = MaxSpeakSenses, maxChars = 48)
         }
 
-        /** 展示用：最多两个短义项 */
+        /**
+         * 展示 / 朗读用短释义。
+         * 例：`A，B;C,D` / `n. A，B；v. C，D` → `A，C`
+         * 规则：按分号拆义项，每个义项只取逗号前第一个词，最多两个，用中文逗号连接。
+         */
         fun Compact(raw: String, maxSenses: Int = MaxSpeakSenses, maxChars: Int = 64): String
         {
             var text = raw.trim()
@@ -149,12 +153,23 @@ class MeaningSpeaker(
             val parts = text.split('；', ';')
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-                .map { sense ->
-                    sense.replace(Regex("(?i)^[a-z]+\\.\\s*"), "").trim()
+                .mapNotNull { sense ->
+                    val cleaned = sense.replace(Regex("(?i)^[a-z]+\\.\\s*"), "").trim()
+                    FirstSynonym(cleaned).takeIf { it.isNotEmpty() }
                 }
-                .filter { it.isNotEmpty() }
                 .take(maxSenses.coerceAtLeast(1))
-            return parts.joinToString("；").take(maxChars)
+            return parts.joinToString("，").take(maxChars)
+        }
+
+        /** 义项内同义词只取第一个：`测试，试验` → `测试` */
+        private fun FirstSynonym(sense: String): String
+        {
+            return sense.split('，', ',', '、', '/')
+                .map { it.trim() }
+                .firstOrNull { it.isNotEmpty() }
+                .orEmpty()
+                .replace(Regex("(?i)^[a-z]+\\.\\s*"), "")
+                .trim()
         }
 
         private const val MaxSpeakSenses = 2
