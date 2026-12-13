@@ -71,7 +71,7 @@ class InputScreenViewModel : ViewModel()
         if (first.isEmpty())
         {
             _form.update {
-                it.copy(Message = "输入英文词，或直接输入中文（如：测试）", IsError = true)
+                it.copy(Message = "请输入中文或者英文词汇", IsError = true)
             }
             return
         }

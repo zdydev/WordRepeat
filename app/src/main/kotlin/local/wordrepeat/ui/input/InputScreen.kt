@@ -108,7 +108,7 @@ fun InputScreenContent(
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "可粘贴英文，也可直接输入中文（如「测试」），会自动译成英文再下载发音。",
+            text = "中文会自动译成英文，再下载发音和释义。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -120,7 +120,7 @@ fun InputScreenContent(
             enabled = !state.IsBusy,
             // 用 maxLines 而非 singleLine，避免部分机型中文输入法组字被打断
             maxLines = 1,
-            placeholder = { Text("英文 agent，或中文 测试") },
+            placeholder = { Text("请输入中文或者英文词汇") },
             shape = RoundedCornerShape(16.dp),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
