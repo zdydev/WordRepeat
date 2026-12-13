@@ -77,23 +77,41 @@ class InputScreenViewModel : ViewModel()
         val first = lines.first()
         val remaining = lines.drop(1).joinToString("\n")
         viewModelScope.launch {
+            val lookingUp = if (WordText.ContainsChinese(first))
+            {
+                "正在把「$first」译成英文…"
+            }
+            else
+            {
+                "正在获取发音和释义…"
+            }
             _form.update {
-                it.copy(IsBusy = true, Message = "正在获取发音和释义…", IsError = false)
+                it.copy(IsBusy = true, Message = lookingUp, IsError = false)
             }
             val result = WordRepeatApp.Instance.Words.AddWordAsync(first)
-            if (result.Succeeded)
+            if (result.Succeeded && result.Data != null)
             {
+                val outcome = result.Data!!
+                val english = outcome.Entity.Word
+                val baseMessage = if (outcome.TranslatedFrom.isNullOrBlank())
+                {
+                    "已添加：$english"
+                }
+                else
+                {
+                    "已将「${outcome.TranslatedFrom}」译为 $english 并添加"
+                }
                 _form.update {
                     it.copy(
                         IsBusy = false,
                         Draft = remaining,
                         Message = if (remaining.isBlank())
                         {
-                            "已添加：$first"
+                            baseMessage
                         }
                         else
                         {
-                            "已添加：$first，输入框还剩 ${WordText.SplitLines(remaining).size} 个"
+                            "$baseMessage，输入框还剩 ${WordText.SplitLines(remaining).size} 个"
                         },
                         IsError = false,
                         ListExpanded = true,

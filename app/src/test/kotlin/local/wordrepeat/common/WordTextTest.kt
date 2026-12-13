@@ -23,4 +23,12 @@ class WordTextTest
         assertEquals(listOf("apple", "look forward to"), words)
         assertEquals(emptyList<String>(), WordText.SplitLines(" \n "))
     }
+
+    @Test
+    fun Chinese_inputIsDetectedAndKept()
+    {
+        assertEquals(true, WordText.ContainsChinese("测试"))
+        assertEquals(false, WordText.ContainsChinese("agent"))
+        assertEquals("测试", WordText.Normalize("  测试  "))
+    }
 }

@@ -23,7 +23,29 @@ object WordText
         {
             return ""
         }
-        return Whitespace.replace(text, " ").lowercase(Locale.ROOT)
+        text = Whitespace.replace(text, " ")
+        // 中文输入保留原样；英文仍转小写
+        if (ContainsChinese(text))
+        {
+            return text
+        }
+        return text.lowercase(Locale.ROOT)
+    }
+
+    fun ContainsChinese(raw: String?): Boolean
+    {
+        if (raw.isNullOrBlank())
+        {
+            return false
+        }
+        for (ch in raw)
+        {
+            if (ch in '\u4e00'..'\u9fff')
+            {
+                return true
+            }
+        }
+        return false
     }
 
     fun SplitLines(raw: String?): List<String>

@@ -107,7 +107,7 @@ fun InputScreenContent(
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "粘贴一个词，点添加。会自动拉美音和中文意思；关联短语以后在管理里自己写。",
+            text = "可粘贴英文，也可直接输入中文（如「测试」），会自动译成英文再下载发音。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -118,7 +118,7 @@ fun InputScreenContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.IsBusy,
             singleLine = true,
-            placeholder = { Text("例如粘贴 agent") },
+            placeholder = { Text("agent 或 测试") },
             shape = RoundedCornerShape(16.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(

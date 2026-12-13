@@ -28,9 +28,33 @@ class WordRepository(
         return _store.GetAllAsync()
     }
 
-    suspend fun AddWordAsync(raw: String): ApiResult<WordEntity>
+    suspend fun AddWordAsync(raw: String): ApiResult<AddWordOutcome>
     {
-        val word = WordText.Normalize(raw)
+        val draft = raw.trim()
+        if (draft.isEmpty())
+        {
+            return ApiResult.Fail(ErrorCodes.ValidationError, "请输入单词、短语或中文")
+        }
+
+        var translatedFrom: String? = null
+        val word = if (WordText.ContainsChinese(draft))
+        {
+            val translated = _meanings.TranslateZhToEnAsync(draft)
+            if (!translated.Succeeded || translated.Data.isNullOrBlank())
+            {
+                return ApiResult.Fail(
+                    translated.ResultCode.takeIf { it != ErrorCodes.Success } ?: ErrorCodes.NotFound,
+                    translated.ResultMsg.ifBlank { "中文未能译成英文" },
+                )
+            }
+            translatedFrom = draft
+            translated.Data!!
+        }
+        else
+        {
+            WordText.Normalize(draft)
+        }
+
         if (word.isEmpty())
         {
             return ApiResult.Fail(ErrorCodes.ValidationError, "请输入单词或短语")
@@ -47,11 +71,12 @@ class WordRepository(
         }
 
         val meaning = _meanings.LookupAsync(word)
-        val meaningZh = meaning.Data?.MeaningZh.orEmpty()
+        val meaningZh = meaning.Data?.MeaningZh.orEmpty().ifBlank { translatedFrom.orEmpty() }
         val phonetic = meaning.Data?.Phonetic.orEmpty()
 
         val now = System.currentTimeMillis()
-        val entity = if (existing == null)
+        val wasNew = existing == null
+        val entity = if (wasNew)
         {
             WordEntity(
                 Word = word,
@@ -70,7 +95,13 @@ class WordRepository(
             )
         }
         _store.UpsertAsync(entity)
-        return ApiResult.Success(entity)
+        return ApiResult.Success(
+            AddWordOutcome(
+                Entity = entity,
+                TranslatedFrom = translatedFrom,
+                WasNew = wasNew,
+            )
+        )
     }
 
     suspend fun ImportTextAsync(
@@ -92,15 +123,14 @@ class WordRepository(
         for ((index, word) in words.withIndex())
         {
             onProgress(index + 1, words.size, word)
-            val before = _store.GetByWordAsync(word)
             val result = AddWordAsync(word)
-            if (!result.Succeeded)
+            if (!result.Succeeded || result.Data == null)
             {
                 failed += 1
                 failures.add(word)
                 continue
             }
-            if (before == null)
+            if (result.Data!!.WasNew)
             {
                 added += 1
             }
@@ -196,4 +226,10 @@ data class ImportSummary(
     val Refreshed: Int,
     val Failed: Int,
     val FailedWords: List<String>,
+)
+
+data class AddWordOutcome(
+    val Entity: WordEntity,
+    val TranslatedFrom: String? = null,
+    val WasNew: Boolean = true,
 )

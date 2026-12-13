@@ -40,34 +40,81 @@ class MeaningLookup
             {
                 return@withContext ApiResult.Fail(ErrorCodes.InvalidParameter, ErrorMessages.InvalidParameter)
             }
-
-            val encoded = URLEncoder.encode(normalized, Charsets.UTF_8.name())
-            val url = "https://dict.youdao.com/jsonapi?q=$encoded"
-            val connection = OpenGet(url)
+            val body = FetchJson(normalized)
                 ?: return@withContext ApiResult.Fail(ErrorCodes.NetworkError, ErrorMessages.NetworkError)
-            try
+            if (!body.Succeeded || body.Data.isNullOrBlank())
             {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK)
-                {
-                    return@withContext ApiResult.Fail(ErrorCodes.ThirdPartyError, ErrorMessages.ThirdPartyError)
-                }
+                return@withContext ApiResult.Fail(
+                    body.ResultCode.takeIf { it != ErrorCodes.Success } ?: ErrorCodes.ThirdPartyError,
+                    body.ResultMsg.ifBlank { ErrorMessages.ThirdPartyError },
+                )
+            }
+            val meaning = Parse(body.Data!!)
+            if (meaning.MeaningZh.isBlank())
+            {
+                return@withContext ApiResult.Fail(ErrorCodes.NotFound, "未找到中文释义")
+            }
+            ApiResult.Success(meaning)
+        }
+
+    /**
+     * 中文 → 英文：优先汉英词典，其次网页释义 / 翻译结果。
+     */
+    suspend fun TranslateZhToEnAsync(chinese: String): ApiResult<String> =
+        withContext(Dispatchers.IO)
+        {
+            val query = chinese.trim()
+            if (query.isEmpty())
+            {
+                return@withContext ApiResult.Fail(ErrorCodes.InvalidParameter, ErrorMessages.InvalidParameter)
+            }
+            val body = FetchJson(query)
+                ?: return@withContext ApiResult.Fail(ErrorCodes.NetworkError, ErrorMessages.NetworkError)
+            if (!body.Succeeded || body.Data.isNullOrBlank())
+            {
+                return@withContext ApiResult.Fail(
+                    body.ResultCode.takeIf { it != ErrorCodes.Success } ?: ErrorCodes.ThirdPartyError,
+                    body.ResultMsg.ifBlank { "中译英失败" },
+                )
+            }
+            val root = _json.parseToJsonElement(body.Data!!).jsonObject
+            val english = ExtractCe(root)
+                .ifBlank { ExtractWebTransEnglish(root) }
+                .ifBlank { ExtractFanyi(root) }
+            val cleaned = WordText.Normalize(PickEnglishCandidate(english))
+            if (cleaned.isEmpty() || WordText.ContainsChinese(cleaned))
+            {
+                return@withContext ApiResult.Fail(ErrorCodes.NotFound, "没找到对应英文，请直接输入英文词")
+            }
+            ApiResult.Success(cleaned)
+        }
+
+    private fun FetchJson(query: String): ApiResult<String>?
+    {
+        val encoded = URLEncoder.encode(query, Charsets.UTF_8.name())
+        val url = "https://dict.youdao.com/jsonapi?q=$encoded"
+        val connection = OpenGet(url) ?: return null
+        return try
+        {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK)
+            {
+                ApiResult.Fail(ErrorCodes.ThirdPartyError, ErrorMessages.ThirdPartyError)
+            }
+            else
+            {
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
-                val meaning = Parse(body)
-                if (meaning.MeaningZh.isBlank())
-                {
-                    return@withContext ApiResult.Fail(ErrorCodes.NotFound, "未找到中文释义")
-                }
-                ApiResult.Success(meaning)
-            }
-            catch (_: Exception)
-            {
-                ApiResult.Fail(ErrorCodes.NetworkError, ErrorMessages.NetworkError)
-            }
-            finally
-            {
-                connection.disconnect()
+                ApiResult.Success(body)
             }
         }
+        catch (_: Exception)
+        {
+            ApiResult.Fail(ErrorCodes.NetworkError, ErrorMessages.NetworkError)
+        }
+        finally
+        {
+            connection.disconnect()
+        }
+    }
 
     private fun Parse(body: String): WordMeaning
     {
@@ -184,6 +231,80 @@ class MeaningLookup
         {
             ""
         }
+    }
+
+    private fun ExtractCe(root: JsonObject): String
+    {
+        return try
+        {
+            val wordObj = FirstWordObject(root["ce"]?.jsonObject?.get("word")) ?: return ""
+            val trs = wordObj["trs"]?.jsonArray ?: return ""
+            val parts = mutableListOf<String>()
+            for (item in trs.take(3))
+            {
+                val obj = item as? JsonObject ?: continue
+                val en = TextOf(obj["#text"])
+                    .ifBlank { TextOf(obj["text"]) }
+                    .ifBlank {
+                        val nest = obj["tr"]
+                        when (nest)
+                        {
+                            is JsonArray -> nest.map { TextOf((it as? JsonObject)?.get("#text")) }
+                                .firstOrNull { it.isNotBlank() }
+                                .orEmpty()
+                            is JsonObject -> TextOf(nest["#text"])
+                            else -> ""
+                        }
+                    }
+                    .trim()
+                if (en.isNotBlank())
+                {
+                    parts.add(en)
+                }
+            }
+            parts.firstOrNull().orEmpty()
+        }
+        catch (_: Exception)
+        {
+            ""
+        }
+    }
+
+    private fun ExtractWebTransEnglish(root: JsonObject): String
+    {
+        return try
+        {
+            val list = root["web_trans"]?.jsonObject?.get("web-translation")?.jsonArray ?: return ""
+            val first = list.firstOrNull() as? JsonObject ?: return ""
+            // key 有时就是英文；否则取 trans.value
+            val key = TextOf(first["key"]).trim()
+            if (key.isNotBlank() && !WordText.ContainsChinese(key) && key.any { it.isLetter() })
+            {
+                return key
+            }
+            val trans = first["trans"]?.jsonArray ?: return ""
+            trans.mapNotNull { item ->
+                TextOf((item as? JsonObject)?.get("value")).takeIf { it.isNotBlank() && !WordText.ContainsChinese(it) }
+            }.firstOrNull().orEmpty()
+        }
+        catch (_: Exception)
+        {
+            ""
+        }
+    }
+
+    private fun PickEnglishCandidate(raw: String): String
+    {
+        if (raw.isBlank())
+        {
+            return ""
+        }
+        // "test; examine" / "test，examine" → 取第一个英文片段
+        val first = raw.split('；', ';', '，', ',', '、', '/', '|')
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() && !WordText.ContainsChinese(it) }
+            .orEmpty()
+        return first.replace(Regex("(?i)^[a-z]+\\.\\s*"), "").trim()
     }
 
     private fun FirstWordObject(node: JsonElement?): JsonObject?
