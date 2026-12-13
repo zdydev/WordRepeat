@@ -7,19 +7,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -30,9 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import local.wordrepeat.data.WordEntity
+import local.wordrepeat.ui.theme.SoftRadii
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +68,8 @@ fun WordManageSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(topStart = SoftRadii.Hero, topEnd = SoftRadii.Hero),
     )
     {
         Column(
@@ -91,22 +101,25 @@ fun WordManageSheet(
                         )
                     }
                 }
-                IconButton(onClick = onPlay, enabled = !busy)
-                {
-                    Icon(Icons.Outlined.VolumeUp, contentDescription = "试听发音")
-                }
-                IconButton(onClick = onRefresh, enabled = !busy)
-                {
-                    Icon(Icons.Outlined.Refresh, contentDescription = "重新获取发音和释义")
-                }
-                IconButton(onClick = onDelete, enabled = !busy)
-                {
-                    Icon(
-                        Icons.Outlined.Delete,
-                        contentDescription = "删除",
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
+                SoftActionIcon(
+                    onClick = onPlay,
+                    enabled = !busy,
+                    icon = Icons.Outlined.VolumeUp,
+                    contentDescription = "试听发音",
+                )
+                SoftActionIcon(
+                    onClick = onRefresh,
+                    enabled = !busy,
+                    icon = Icons.Outlined.Refresh,
+                    contentDescription = "重新获取发音和释义",
+                )
+                SoftActionIcon(
+                    onClick = onDelete,
+                    enabled = !busy,
+                    icon = Icons.Outlined.Delete,
+                    contentDescription = "删除",
+                    danger = true,
+                )
             }
 
             Text(
@@ -121,8 +134,9 @@ fun WordManageSheet(
                 enabled = !busy,
                 minLines = 3,
                 maxLines = 6,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SoftRadii.Field),
                 placeholder = { Text("自动拉取后可在这里改") },
+                colors = softFieldColors(),
             )
 
             Text(
@@ -137,17 +151,14 @@ fun WordManageSheet(
                 enabled = !busy,
                 minLines = 3,
                 maxLines = 6,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(SoftRadii.Field),
                 placeholder = { Text("例如：coding agent / multi-agent system") },
+                colors = softFieldColors(),
             )
 
             if (message.isNotBlank())
             {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                SoftBanner(text = message, isError = false)
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -156,18 +167,25 @@ fun WordManageSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             )
             {
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
                     enabled = !busy,
+                    shape = RoundedCornerShape(SoftRadii.Field),
                 )
                 {
                     Text("关闭")
                 }
                 Button(
                     onClick = { onSave(meaning, note) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
                     enabled = !busy,
+                    shape = RoundedCornerShape(SoftRadii.Field),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                 )
                 {
                     Text(if (busy) "处理中…" else "保存")
@@ -176,3 +194,53 @@ fun WordManageSheet(
         }
     }
 }
+
+@Composable
+private fun SoftActionIcon(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    icon: ImageVector,
+    contentDescription: String,
+    danger: Boolean = false,
+)
+{
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape),
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = if (danger)
+            {
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+            }
+            else
+            {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (danger)
+            {
+                MaterialTheme.colorScheme.error
+            }
+            else
+            {
+                MaterialTheme.colorScheme.onSurface
+            },
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    )
+    {
+        Icon(imageVector = icon, contentDescription = contentDescription)
+    }
+}
+
+@Composable
+private fun softFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+)

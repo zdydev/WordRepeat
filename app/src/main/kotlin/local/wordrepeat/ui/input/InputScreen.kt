@@ -3,7 +3,6 @@ package local.wordrepeat.ui.input
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,13 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -39,12 +37,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import local.wordrepeat.data.WordEntity
+import local.wordrepeat.ui.common.PageHeader
+import local.wordrepeat.ui.common.SoftBanner
+import local.wordrepeat.ui.common.SoftWordRow
 import local.wordrepeat.ui.common.WordManageSheet
+import local.wordrepeat.ui.theme.SoftRadii
 
 @Composable
 fun InputScreen(
@@ -102,15 +103,9 @@ fun InputScreenContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     )
     {
-        Text(
-            text = "录入",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = "中文会自动译成英文，再下载发音和释义。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        PageHeader(
+            title = "录入",
+            subtitle = "中文会自动译成英文，再下载发音和释义。",
         )
 
         OutlinedTextField(
@@ -118,10 +113,9 @@ fun InputScreenContent(
             onValueChange = onDraftChange,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.IsBusy,
-            // 用 maxLines 而非 singleLine，避免部分机型中文输入法组字被打断
             maxLines = 1,
             placeholder = { Text("请输入中文或者英文词汇") },
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SoftRadii.Field),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
                 imeAction = ImeAction.Done,
@@ -133,8 +127,11 @@ fun InputScreenContent(
                 }
             ),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
             ),
         )
 
@@ -151,8 +148,9 @@ fun InputScreenContent(
                 enabled = !state.IsBusy && state.Draft.isNotBlank(),
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(50.dp),
+                shape = RoundedCornerShape(SoftRadii.Field),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
             )
             {
                 if (state.IsBusy && state.ManagingWord == null)
@@ -168,13 +166,13 @@ fun InputScreenContent(
                     Text("添加")
                 }
             }
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onImportPack,
                 enabled = !state.IsBusy,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(50.dp),
+                shape = RoundedCornerShape(SoftRadii.Field),
             )
             {
                 Text("起步 ${state.PackCount} 词")
@@ -183,45 +181,16 @@ fun InputScreenContent(
 
         if (state.Message.isNotBlank())
         {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = if (state.IsError)
-                        {
-                            MaterialTheme.colorScheme.errorContainer
-                        }
-                        else
-                        {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            )
-            {
-                Text(
-                    text = state.Message,
-                    color = if (state.IsError)
-                    {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    }
-                    else
-                    {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            SoftBanner(text = state.Message, isError = state.IsError)
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(SoftRadii.Card))
                 .clickable(onClick = onToggleList)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         )
         {
@@ -230,7 +199,7 @@ fun InputScreenContent(
                 Text(
                     text = "我的词库",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = if (state.Words.isEmpty())
@@ -248,6 +217,7 @@ fun InputScreenContent(
             Icon(
                 imageVector = if (state.ListExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = if (state.ListExpanded) "收起" else "展开",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -258,23 +228,25 @@ fun InputScreenContent(
                 Text(
                     text = "列表是空的，先添加一个词吧。",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.weight(1f))
             }
             else
             {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
                 )
                 {
                     items(state.Words, key = { it.Word }) { word ->
-                        WordListRow(
+                        SoftWordRow(
                             word = word,
                             onOpen = { onOpenManage(word.Word) },
                             onPlay = { onPlayPreview(word) },
+                            subtitle = wordSubtitle(word),
                         )
                     }
                     item { Spacer(modifier = Modifier.height(12.dp)) }
@@ -288,60 +260,21 @@ fun InputScreenContent(
     }
 }
 
-@Composable
-private fun WordListRow(
-    word: WordEntity,
-    onOpen: () -> Unit,
-    onPlay: () -> Unit,
-)
+private fun wordSubtitle(word: WordEntity): String
 {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    )
-    {
-        Column(modifier = Modifier.weight(1f))
+    return buildString {
+        if (word.Phonetic.isNotBlank())
         {
-            Text(
-                text = word.Word,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-            )
-            val subtitle = buildString {
-                if (word.Phonetic.isNotBlank())
-                {
-                    append(word.Phonetic)
-                }
-                if (word.MeaningZh.isNotBlank())
-                {
-                    if (isNotEmpty()) append("  ")
-                    append(word.MeaningZh)
-                }
-                if (isEmpty())
-                {
-                    append("点开管理 · 可补释义和关联")
-                }
-            }
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            append(word.Phonetic)
         }
-        IconButton(onClick = onPlay)
+        if (word.MeaningZh.isNotBlank())
         {
-            Icon(
-                imageVector = Icons.Outlined.VolumeUp,
-                contentDescription = "试听",
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            if (isNotEmpty()) append("  ")
+            append(word.MeaningZh)
+        }
+        if (isEmpty())
+        {
+            append("点开管理 · 可补释义和关联")
         }
     }
 }

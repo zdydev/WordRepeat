@@ -1,11 +1,8 @@
 package local.wordrepeat.ui.library
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,26 +11,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import local.wordrepeat.data.WordEntity
+import local.wordrepeat.ui.common.PageHeader
+import local.wordrepeat.ui.common.SoftBanner
+import local.wordrepeat.ui.common.SoftPanel
+import local.wordrepeat.ui.common.SoftWordRow
 import local.wordrepeat.ui.common.WordManageSheet
+import local.wordrepeat.ui.theme.SoftRadii
 
 @Composable
 fun LibraryScreen(
@@ -59,14 +54,9 @@ fun LibraryScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
     )
     {
-        Text(
-            text = "词库",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (state.Words.isEmpty())
+        PageHeader(
+            title = "词库",
+            subtitle = if (state.Words.isEmpty())
             {
                 "还没有单词。去录入页粘贴添加。"
             }
@@ -74,41 +64,52 @@ fun LibraryScreen(
             {
                 "共 ${state.Words.size} 个词 · 喇叭按全局设置播放 · 点开可管理"
             },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(16.dp))
 
         if (state.Toast.isNotBlank())
         {
-            Text(
-                text = state.Toast,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+            SoftBanner(text = state.Toast, isError = false)
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         if (state.Words.isEmpty())
         {
-            Text(
-                text = "词库为空",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 40.dp),
+            SoftPanel(
+                tonal = MaterialTheme.colorScheme.surfaceContainerLow,
+                radius = SoftRadii.Panel,
             )
+            {
+                Text(
+                    text = "词库为空",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "添加几个词后，这里会变成整齐的列表。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         else
         {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SoftRadii.Chip)),
             )
             {
                 items(state.Words, key = { it.Word }) { word ->
-                    LibraryRow(
+                    SoftWordRow(
                         word = word,
                         onOpen = { viewModel.OpenManage(word.Word) },
                         onPlay = { viewModel.Play(word) },
+                        subtitle = librarySubtitle(word),
+                        footer = "播放 ${word.PlayCount} 次",
                     )
                 }
             }
@@ -130,67 +131,21 @@ fun LibraryScreen(
     }
 }
 
-@Composable
-private fun LibraryRow(
-    word: WordEntity,
-    onOpen: () -> Unit,
-    onPlay: () -> Unit,
-)
+private fun librarySubtitle(word: WordEntity): String
 {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    )
-    {
-        Column(modifier = Modifier.weight(1f))
+    return buildString {
+        if (word.Phonetic.isNotBlank())
         {
-            Text(
-                text = word.Word,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            val line = buildString {
-                if (word.Phonetic.isNotBlank())
-                {
-                    append(word.Phonetic)
-                    append("  ")
-                }
-                if (word.MeaningZh.isNotBlank())
-                {
-                    append(word.MeaningZh)
-                }
-                else
-                {
-                    append("暂无释义")
-                }
-            }
-            Text(
-                text = line,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "播放 ${word.PlayCount} 次",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            append(word.Phonetic)
+            append("  ")
         }
-        IconButton(onClick = onPlay)
+        if (word.MeaningZh.isNotBlank())
         {
-            Icon(
-                imageVector = Icons.Outlined.VolumeUp,
-                contentDescription = "试听",
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            append(word.MeaningZh)
+        }
+        else
+        {
+            append("暂无释义")
         }
     }
 }
