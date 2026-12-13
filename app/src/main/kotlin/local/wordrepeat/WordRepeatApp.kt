@@ -1,0 +1,48 @@
+package local.wordrepeat
+
+import android.app.Application
+import local.wordrepeat.audio.AudioSourceResolver
+import local.wordrepeat.data.WordRepository
+import local.wordrepeat.data.WordStore
+import local.wordrepeat.player.PlaybackPrefs
+import local.wordrepeat.player.PlayerSnapshot
+import local.wordrepeat.player.PlayerStateHub
+
+class WordRepeatApp : Application()
+{
+    lateinit var Store: WordStore
+        private set
+
+    lateinit var Words: WordRepository
+        private set
+
+    lateinit var Audio: AudioSourceResolver
+        private set
+
+    lateinit var Prefs: PlaybackPrefs
+        private set
+
+    override fun onCreate()
+    {
+        super.onCreate()
+        Instance = this
+        Store = WordStore(this)
+        Audio = AudioSourceResolver(this)
+        Words = WordRepository(Store, Audio, this)
+        Prefs = PlaybackPrefs(this)
+        PlayerStateHub.Publish(
+            PlayerSnapshot(
+                Shuffle = Prefs.Shuffle,
+                GapMs = Prefs.GapMs,
+                Speed = Prefs.Speed,
+                StatusText = "准备就绪",
+            )
+        )
+    }
+
+    companion object
+    {
+        lateinit var Instance: WordRepeatApp
+            private set
+    }
+}

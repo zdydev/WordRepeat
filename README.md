@@ -2,12 +2,19 @@
 
 自己用的安卓应用：平时把要练的词粘进词库，骑车时点播放，锁屏后按顺序或随机把词读出来，每个词后面留一段跟读时间。
 
-用 Android Studio 打开这个目录。语言是 Kotlin，界面是 Jetpack Compose。包名 `local.wordrepeat`。方案在 `docs/单词复读App开发方案.md`。
+用 Android Studio 打开本目录。Kotlin + Jetpack Compose，包名 `local.wordrepeat`。方案见 `docs/单词复读App开发方案.md`。
 
-公共代码在 `local.wordrepeat.common`：粘贴整理、音频文件名、通知和前台服务的版本判断。调用结果用 `ApiResult`，`ResultCode == 0` 表示成功。
+## 已实现（第一版）
 
-当前是能编译运行的空壳，桌面图标名是「单词复读」。业务按这个顺序做：
+- **录入**：多行粘贴 → 去标点/小写 → 下载美音并缓存到 `files/audio/`
+- **词库**：列表、播放次数、左滑删除（含音频文件）、重新获取发音；词条持久化在 `files/words.json`
+- **播放**：大播放键、顺序/随机、跟读间隔、语速、当前词；前台服务 + MediaSession + 音频焦点
+- **音源链**：本地缓存 → 有道 `type=2`（校验 >1KB）→ Free Dictionary → 系统 TTS
 
-1. 先做一个锁屏后还能播单个本地 MP3 的前台播放服务。
-2. 再做录入和词库：粘贴去标点、转小写，用 Room 存词，删词时连音频文件一起删。
-3. 加词时就把发音下到 `files/audio/`，播放只读本地文件。美音固定用有道 `type=2`。
+## 另一台电脑怎么跑
+
+1. `git clone` / `git pull` 本仓库
+2. 按 `local.properties.template` 配置本机 `sdk.dir`
+3. Android Studio 打开工程，同步 Gradle，装到手机
+
+公共约定在 `local.wordrepeat.common`：业务失败用 `ApiResult`，`ResultCode == 0` 为成功。
