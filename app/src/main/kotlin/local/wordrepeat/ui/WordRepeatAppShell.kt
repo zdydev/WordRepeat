@@ -1,8 +1,9 @@
 package local.wordrepeat.ui
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.Icon
@@ -45,7 +46,7 @@ fun WordRepeatAppShell()
                 AppNavItem(
                     selected = current == AppTab.Library,
                     onClick = { tab = AppTab.Library.name },
-                    icon = Icons.Outlined.LibraryBooks,
+                    icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                     label = "词库",
                 )
                 AppNavItem(
@@ -68,7 +69,7 @@ fun WordRepeatAppShell()
 }
 
 @Composable
-private fun AppNavItem(
+private fun RowScope.AppNavItem(
     selected: Boolean,
     onClick: () -> Unit,
     icon: ImageVector,
