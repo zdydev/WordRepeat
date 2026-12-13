@@ -45,13 +45,17 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
 
     private var _words: List<WordEntity> = emptyList()
     private var _currentWord: String = ""
+    private var _currentPhonetic: String = ""
+    private var _currentMeaningZh: String = ""
     private var _isPlaying: Boolean = false
     private var _shuffle: Boolean = false
     private var _gapMs: Int = PlaybackPrefs.DefaultGapMs
     private var _speed: Float = PlaybackPrefs.DefaultSpeed
     private var _repeatCount: Int = PlaybackPrefs.DefaultRepeatCount
     private var _repeatIndex: Int = 0
+    private var _speakMeaning: Boolean = true
     private var _awaitingNextWord: Boolean = false
+    private var _meaningSpeaker: MeaningSpeaker? = null
 
     private val _gapRunnable = Runnable {
         if (!_isPlaying)
@@ -73,6 +77,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     {
         super.onCreate()
         _audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        _meaningSpeaker = MeaningSpeaker(this).also { it.EnsureReady() }
         EnsureChannel()
         _session = MediaSessionCompat(this, "WordRepeat").also { session ->
             session.setCallback(object : MediaSessionCompat.Callback()
@@ -94,7 +99,6 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
 
                 override fun onSkipToPrevious()
                 {
-                    // sequential previous is enough for v1
                     PlayPrevious()
                 }
 
@@ -110,6 +114,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         _gapMs = prefs.GapMs
         _speed = prefs.Speed
         _repeatCount = prefs.RepeatCount
+        _speakMeaning = prefs.SpeakMeaning
         Publish()
     }
 
@@ -140,10 +145,12 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 _speed = intent.getFloatExtra(ExtraSpeed, _speed)
                 _repeatCount = intent.getIntExtra(ExtraRepeatCount, _repeatCount)
                     .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
+                _speakMeaning = intent.getBooleanExtra(ExtraSpeakMeaning, _speakMeaning)
                 WordRepeatApp.Instance.Prefs.Shuffle = _shuffle
                 WordRepeatApp.Instance.Prefs.GapMs = _gapMs
                 WordRepeatApp.Instance.Prefs.Speed = _speed
                 WordRepeatApp.Instance.Prefs.RepeatCount = _repeatCount
+                WordRepeatApp.Instance.Prefs.SpeakMeaning = _speakMeaning
                 ApplySpeed()
                 Publish()
                 UpdateNotification()
@@ -173,6 +180,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     override fun onDestroy()
     {
         _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Shutdown()
+        _meaningSpeaker = null
         ReleasePlayer()
         AbandonFocus()
         _session?.release()
@@ -240,6 +249,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun PausePlayback()
     {
         _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Stop()
         _player?.pause()
         _isPlaying = false
         Publish(status = "已暂停")
@@ -250,8 +260,11 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun StopPlayback()
     {
         _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Stop()
         _isPlaying = false
         _currentWord = ""
+        _currentPhonetic = ""
+        _currentMeaningZh = ""
         _repeatIndex = 0
         _awaitingNextWord = false
         ReleasePlayer()
@@ -265,6 +278,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun PlayPrevious()
     {
         _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Stop()
         _awaitingNextWord = false
         if (_words.isEmpty())
         {
@@ -285,6 +299,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun PlayNext(fromCompletion: Boolean)
     {
         _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Stop()
         _awaitingNextWord = false
         if (_words.isEmpty())
         {
@@ -355,6 +370,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
 
         ReleasePlayer()
         _currentWord = entity.Word
+        _currentPhonetic = entity.Phonetic
+        _currentMeaningZh = entity.MeaningZh
         if (resetRepeat)
         {
             _repeatIndex = 1
@@ -374,7 +391,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 if (_isPlaying)
                 {
                     it.start()
-                    Publish(status = RepeatStatus("播放中"))
+                    Publish(status = RepeatStatus("播放英文"))
                     UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
                     UpdateNotification()
                     UpdateSessionMetadata(entity.Word)
@@ -388,7 +405,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 }
             }
             player.setOnCompletionListener {
-                OnWordPlaybackCompleted()
+                OnEnglishPlaybackCompleted()
             }
             player.setOnErrorListener { _, _, _ ->
                 Publish(status = "播放出错：${entity.Word}")
@@ -408,20 +425,40 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         }
     }
 
-    private fun OnWordPlaybackCompleted()
+    private fun OnEnglishPlaybackCompleted()
+    {
+        UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
+        val meaning = MeaningSpeaker.Simplify(_currentMeaningZh)
+        if (_speakMeaning && meaning.isNotBlank() && _isPlaying)
+        {
+            Publish(status = RepeatStatus("读中文 · $meaning"))
+            _meaningSpeaker?.Speak(meaning) {
+                _handler.post {
+                    if (_isPlaying)
+                    {
+                        ScheduleFollowReadGap()
+                    }
+                }
+            }
+        }
+        else
+        {
+            ScheduleFollowReadGap()
+        }
+    }
+
+    private fun ScheduleFollowReadGap()
     {
         if (_repeatIndex < _repeatCount)
         {
             _awaitingNextWord = false
             Publish(status = RepeatStatus("跟读中"))
-            UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
             _handler.postDelayed(_gapRunnable, _gapMs.toLong())
         }
         else
         {
             _awaitingNextWord = true
             Publish(status = "跟读中… 即将下一个")
-            UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
             _handler.postDelayed(_gapRunnable, _gapMs.toLong())
         }
     }
@@ -620,12 +657,15 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
             PlayerSnapshot(
                 IsPlaying = _isPlaying,
                 CurrentWord = _currentWord,
+                Phonetic = _currentPhonetic,
+                MeaningZh = _currentMeaningZh,
                 QueueSize = _words.size,
                 Shuffle = _shuffle,
                 GapMs = _gapMs,
                 Speed = _speed,
                 RepeatCount = _repeatCount,
                 RepeatIndex = _repeatIndex,
+                SpeakMeaning = _speakMeaning,
                 StatusText = status ?: PlayerStateHub.State.value.StatusText,
             )
         )
@@ -672,6 +712,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         const val ExtraGapMs = "gap_ms"
         const val ExtraSpeed = "speed"
         const val ExtraRepeatCount = "repeat_count"
+        const val ExtraSpeakMeaning = "speak_meaning"
 
         private const val ChannelId = "word_repeat_playback"
         private const val NotificationId = 42

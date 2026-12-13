@@ -41,6 +41,7 @@ class WordRepeatApp : Application()
                 GapMs = Prefs.GapMs,
                 Speed = Prefs.Speed,
                 RepeatCount = Prefs.RepeatCount,
+                SpeakMeaning = Prefs.SpeakMeaning,
                 StatusText = "准备就绪",
             )
         )

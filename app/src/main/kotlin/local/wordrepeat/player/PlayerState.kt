@@ -7,12 +7,15 @@ import kotlinx.coroutines.flow.asStateFlow
 data class PlayerSnapshot(
     val IsPlaying: Boolean = false,
     val CurrentWord: String = "",
+    val Phonetic: String = "",
+    val MeaningZh: String = "",
     val QueueSize: Int = 0,
     val Shuffle: Boolean = false,
     val GapMs: Int = PlaybackPrefs.DefaultGapMs,
     val Speed: Float = PlaybackPrefs.DefaultSpeed,
     val RepeatCount: Int = PlaybackPrefs.DefaultRepeatCount,
     val RepeatIndex: Int = 0,
+    val SpeakMeaning: Boolean = true,
     val StatusText: String = "准备就绪",
 )
 

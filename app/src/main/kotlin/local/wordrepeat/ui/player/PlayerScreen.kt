@@ -57,6 +57,7 @@ fun PlayerScreen(
         onGapChange = viewModel::SetGapMs,
         onSpeedChange = viewModel::SetSpeed,
         onRepeatChange = viewModel::SetRepeatCount,
+        onSpeakMeaningChange = viewModel::SetSpeakMeaning,
         modifier = modifier,
     )
 }
@@ -71,6 +72,7 @@ fun PlayerScreenContent(
     onGapChange: (Int) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onRepeatChange: (Int) -> Unit,
+    onSpeakMeaningChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 )
 {
@@ -113,7 +115,7 @@ fun PlayerScreenContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
-                .padding(horizontal = 24.dp, vertical = 36.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             contentAlignment = Alignment.Center,
         )
         {
@@ -128,6 +130,26 @@ fun PlayerScreenContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
+                if (snapshot.Phonetic.isNotBlank())
+                {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = snapshot.Phonetic,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (snapshot.MeaningZh.isNotBlank())
+                {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = snapshot.MeaningZh,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "$repeatLabel · 词库 ${state.WordCount} 词",
@@ -157,6 +179,15 @@ fun PlayerScreenContent(
                 selected = snapshot.Shuffle,
                 onClick = { onShuffleChange(true) },
                 label = { Text("随机") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+            FilterChip(
+                selected = snapshot.SpeakMeaning,
+                onClick = { onSpeakMeaningChange(!snapshot.SpeakMeaning) },
+                label = { Text("读中文") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,

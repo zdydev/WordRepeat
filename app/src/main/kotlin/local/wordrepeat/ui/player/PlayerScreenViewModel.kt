@@ -29,8 +29,13 @@ class PlayerScreenViewModel(
             PlayerStateHub.State,
             _app.Words.ObserveWords(),
         ) { snapshot, words ->
+            val current = words.firstOrNull { it.Word == snapshot.CurrentWord }
             PlayerScreenState(
-                Snapshot = snapshot.copy(QueueSize = words.size),
+                Snapshot = snapshot.copy(
+                    QueueSize = words.size,
+                    Phonetic = snapshot.Phonetic.ifBlank { current?.Phonetic.orEmpty() },
+                    MeaningZh = snapshot.MeaningZh.ifBlank { current?.MeaningZh.orEmpty() },
+                ),
                 WordCount = words.size,
             )
         }.stateIn(
@@ -74,11 +79,17 @@ class PlayerScreenViewModel(
         ApplySettings(repeatCount = count)
     }
 
+    fun SetSpeakMeaning(enabled: Boolean)
+    {
+        ApplySettings(speakMeaning = enabled)
+    }
+
     private fun ApplySettings(
         shuffle: Boolean? = null,
         gapMs: Int? = null,
         speed: Float? = null,
         repeatCount: Int? = null,
+        speakMeaning: Boolean? = null,
     )
     {
         val prefs = _app.Prefs
@@ -87,15 +98,18 @@ class PlayerScreenViewModel(
         val nextSpeed = speed ?: prefs.Speed
         val nextRepeat = (repeatCount ?: prefs.RepeatCount)
             .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
+        val nextSpeakMeaning = speakMeaning ?: prefs.SpeakMeaning
         prefs.Shuffle = nextShuffle
         prefs.GapMs = nextGap
         prefs.Speed = nextSpeed
         prefs.RepeatCount = nextRepeat
+        prefs.SpeakMeaning = nextSpeakMeaning
         PlayerService.Send(getApplication(), PlayerService.ActionApplySettings) {
             putExtra(PlayerService.ExtraShuffle, nextShuffle)
             putExtra(PlayerService.ExtraGapMs, nextGap)
             putExtra(PlayerService.ExtraSpeed, nextSpeed)
             putExtra(PlayerService.ExtraRepeatCount, nextRepeat)
+            putExtra(PlayerService.ExtraSpeakMeaning, nextSpeakMeaning)
         }
         PlayerStateHub.Publish(
             PlayerStateHub.State.value.copy(
@@ -103,6 +117,7 @@ class PlayerScreenViewModel(
                 GapMs = nextGap.coerceIn(PlaybackPrefs.MinGapMs, PlaybackPrefs.MaxGapMs),
                 Speed = nextSpeed.coerceIn(PlaybackPrefs.MinSpeed, PlaybackPrefs.MaxSpeed),
                 RepeatCount = nextRepeat,
+                SpeakMeaning = nextSpeakMeaning,
             )
         )
     }

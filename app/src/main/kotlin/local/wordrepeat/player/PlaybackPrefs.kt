@@ -29,12 +29,19 @@ class PlaybackPrefs(
             _prefs.edit().putFloat(KeySpeed, value.coerceIn(MinSpeed, MaxSpeed)).apply()
         }
 
-    /** 每个单词连续播放几次后再进入下一个 */
     var RepeatCount: Int
         get() = _prefs.getInt(KeyRepeatCount, DefaultRepeatCount).coerceIn(MinRepeatCount, MaxRepeatCount)
         set(value)
         {
             _prefs.edit().putInt(KeyRepeatCount, value.coerceIn(MinRepeatCount, MaxRepeatCount)).apply()
+        }
+
+    /** 英文播完后是否朗读简短中文释义 */
+    var SpeakMeaning: Boolean
+        get() = _prefs.getBoolean(KeySpeakMeaning, true)
+        set(value)
+        {
+            _prefs.edit().putBoolean(KeySpeakMeaning, value).apply()
         }
 
     fun Snapshot(): PlaybackSettings
@@ -44,6 +51,7 @@ class PlaybackPrefs(
             GapMs = GapMs,
             Speed = Speed,
             RepeatCount = RepeatCount,
+            SpeakMeaning = SpeakMeaning,
         )
     }
 
@@ -54,6 +62,7 @@ class PlaybackPrefs(
         private const val KeyGapMs = "gap_ms"
         private const val KeySpeed = "speed"
         private const val KeyRepeatCount = "repeat_count"
+        private const val KeySpeakMeaning = "speak_meaning"
 
         const val DefaultGapMs = 1800
         const val MinGapMs = 800
@@ -72,4 +81,5 @@ data class PlaybackSettings(
     val GapMs: Int,
     val Speed: Float,
     val RepeatCount: Int,
+    val SpeakMeaning: Boolean,
 )
