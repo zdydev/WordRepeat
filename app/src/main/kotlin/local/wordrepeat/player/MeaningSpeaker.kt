@@ -137,6 +137,12 @@ class MeaningSpeaker(
             }
             // 去掉词性前缀：n. / vt. / adj.
             text = text.replace(Regex("(?i)^[a-z]+\\.\\s*"), "")
+            // 括号里的补充说明不朗读：测试（试验）→ 测试
+            text = text
+                .replace(Regex("（[^）]*）"), "")
+                .replace(Regex("\\([^)]*\\)"), "")
+                .replace(Regex("\\s+"), " ")
+                .trim()
             val first = text.split('；', ';', '，', ',', '、', '/')
                 .map { it.trim() }
                 .firstOrNull { it.isNotEmpty() }
