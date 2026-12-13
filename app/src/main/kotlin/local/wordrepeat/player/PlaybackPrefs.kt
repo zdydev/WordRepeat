@@ -67,8 +67,8 @@ class PlaybackPrefs(
         const val DefaultGapMs = 1800
         const val MinGapMs = 800
         const val MaxGapMs = 4000
-        const val DefaultSpeed = 1.0f
-        const val MinSpeed = 0.75f
+        const val DefaultSpeed = 0.5f
+        const val MinSpeed = 0.5f
         const val MaxSpeed = 1.5f
         const val DefaultRepeatCount = 3
         const val MinRepeatCount = 1

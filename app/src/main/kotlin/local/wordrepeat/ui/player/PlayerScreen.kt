@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -123,7 +124,7 @@ fun PlayerScreenContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             contentAlignment = Alignment.Center,
         )
         {
@@ -132,33 +133,41 @@ fun PlayerScreenContent(
                 Text(
                     text = snapshot.CurrentWord.ifBlank { "—" },
                     style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = if ((snapshot.CurrentWord.length) > 18) 28.sp else 40.sp,
+                        fontSize = if ((snapshot.CurrentWord.length) > 18) 28.sp else 36.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (snapshot.Phonetic.isNotBlank())
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = snapshot.Phonetic.ifBlank { " " },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    contentAlignment = Alignment.Center,
+                )
                 {
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = snapshot.Phonetic,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                if (snapshot.MeaningZh.isNotBlank())
-                {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = snapshot.MeaningZh,
+                        text = snapshot.MeaningZh.ifBlank { " " },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "$repeatLabel · 词库 ${state.WordCount} 词",
                     style = MaterialTheme.typography.bodyMedium,
