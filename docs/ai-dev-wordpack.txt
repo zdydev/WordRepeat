@@ -1,4 +1,4 @@
-# AI / 开发起步词包（默认约 20 个，与 App 内置一致）
+# 计算机起步词包（默认约 200 个，与 App 内置一致）
 agent
 prompt
 context
@@ -14,8 +14,188 @@ orchestration
 tool calling
 MCP
 copilot
+fine-tuning
+pretraining
+transformer
+attention
+dataset
+benchmark
+evaluation
+multimodal
+alignment
+temperature
+checkpoint
+vector database
+semantic search
 architecture
 trade-off
 refactor
+abstraction
+encapsulation
+polymorphism
+inheritance
+interface
+implementation
+dependency
+coupling
+cohesion
+modularity
+scalability
+availability
+reliability
+consistency
+idempotent
+stateless
+stateful
+middleware
+gateway
+load balancer
+reverse proxy
+service mesh
+microservice
+monolith
+event-driven
+message queue
+publish subscribe
+circuit breaker
+rate limiting
+backpressure
+throttle
+debounce
+retry
+timeout
+fallback
+feature flag
+design pattern
+singleton
+factory
+observer
+strategy
+algorithm
+complexity
+recursion
+iteration
+concurrency
+parallelism
+deadlock
+race condition
+mutex
+semaphore
+thread
+process
+coroutine
+async
+await
+callback
+promise
+future
+compiler
+interpreter
+runtime
+bytecode
+garbage collection
+memory leak
+stack
+heap
+pointer
+reference
+immutable
+mutable
+serialization
+deserialization
+schema
+validation
+sanitize
+parse
+encode
+decode
+hash
+checksum
+protocol
+TCP
+UDP
+HTTP
+HTTPS
+WebSocket
+REST
+GraphQL
+gRPC
+API
+endpoint
+payload
+header
+cookie
+session
+JWT
+OAuth
+CORS
+DNS
+CDN
+TLS
+SSL
+firewall
+proxy
+bandwidth
+throughput
+packet
+handshake
+database
+SQL
+NoSQL
+index
+transaction
+ACID
+replication
+sharding
+partition
+cache
+Redis
+MongoDB
+PostgreSQL
+migration
+ORM
+query
+join
+normalization
+denormalization
+backup
+snapshot
 deployment
 observability
+monitoring
+logging
+tracing
+metrics
+alert
+incident
+rollback
+canary
+blue-green
+continuous integration
+continuous delivery
+pipeline
+container
+Docker
+Kubernetes
+infrastructure
+provisioning
+terraform
+serverless
+virtual machine
+cloud
+region
+availability zone
+autoscaling
+artifact
+registry
+secret
+config
+environment
+authentication
+authorization
+encryption
+decryption
+vulnerability
+exploit
+penetration test
+zero trust
