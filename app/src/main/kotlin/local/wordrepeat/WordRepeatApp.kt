@@ -40,6 +40,7 @@ class WordRepeatApp : Application()
                 Shuffle = Prefs.Shuffle,
                 GapMs = Prefs.GapMs,
                 Speed = Prefs.Speed,
+                RepeatCount = Prefs.RepeatCount,
                 StatusText = "准备就绪",
             )
         )

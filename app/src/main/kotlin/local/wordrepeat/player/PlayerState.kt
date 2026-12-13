@@ -11,6 +11,8 @@ data class PlayerSnapshot(
     val Shuffle: Boolean = false,
     val GapMs: Int = PlaybackPrefs.DefaultGapMs,
     val Speed: Float = PlaybackPrefs.DefaultSpeed,
+    val RepeatCount: Int = PlaybackPrefs.DefaultRepeatCount,
+    val RepeatIndex: Int = 0,
     val StatusText: String = "准备就绪",
 )
 

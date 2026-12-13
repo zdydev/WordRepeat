@@ -69,29 +69,40 @@ class PlayerScreenViewModel(
         ApplySettings(speed = speed)
     }
 
+    fun SetRepeatCount(count: Int)
+    {
+        ApplySettings(repeatCount = count)
+    }
+
     private fun ApplySettings(
         shuffle: Boolean? = null,
         gapMs: Int? = null,
         speed: Float? = null,
+        repeatCount: Int? = null,
     )
     {
         val prefs = _app.Prefs
         val nextShuffle = shuffle ?: prefs.Shuffle
         val nextGap = gapMs ?: prefs.GapMs
         val nextSpeed = speed ?: prefs.Speed
+        val nextRepeat = (repeatCount ?: prefs.RepeatCount)
+            .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
         prefs.Shuffle = nextShuffle
         prefs.GapMs = nextGap
         prefs.Speed = nextSpeed
+        prefs.RepeatCount = nextRepeat
         PlayerService.Send(getApplication(), PlayerService.ActionApplySettings) {
             putExtra(PlayerService.ExtraShuffle, nextShuffle)
             putExtra(PlayerService.ExtraGapMs, nextGap)
             putExtra(PlayerService.ExtraSpeed, nextSpeed)
+            putExtra(PlayerService.ExtraRepeatCount, nextRepeat)
         }
         PlayerStateHub.Publish(
             PlayerStateHub.State.value.copy(
                 Shuffle = nextShuffle,
                 GapMs = nextGap.coerceIn(PlaybackPrefs.MinGapMs, PlaybackPrefs.MaxGapMs),
                 Speed = nextSpeed.coerceIn(PlaybackPrefs.MinSpeed, PlaybackPrefs.MaxSpeed),
+                RepeatCount = nextRepeat,
             )
         )
     }

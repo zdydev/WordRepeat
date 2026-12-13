@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -54,6 +56,7 @@ fun PlayerScreen(
         onShuffleChange = viewModel::SetShuffle,
         onGapChange = viewModel::SetGapMs,
         onSpeedChange = viewModel::SetSpeed,
+        onRepeatChange = viewModel::SetRepeatCount,
         modifier = modifier,
     )
 }
@@ -67,14 +70,24 @@ fun PlayerScreenContent(
     onShuffleChange: (Boolean) -> Unit,
     onGapChange: (Int) -> Unit,
     onSpeedChange: (Float) -> Unit,
+    onRepeatChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 )
 {
     val snapshot = state.Snapshot
+    val repeatLabel = if (snapshot.RepeatIndex > 0 && snapshot.CurrentWord.isNotBlank())
+    {
+        "第 ${snapshot.RepeatIndex}/${snapshot.RepeatCount} 次"
+    }
+    else
+    {
+        "每词 ${snapshot.RepeatCount} 次"
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     )
@@ -93,7 +106,7 @@ fun PlayerScreenContent(
             modifier = Modifier.align(Alignment.Start),
         )
 
-        Spacer(modifier = Modifier.weight(0.2f))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Box(
             modifier = Modifier
@@ -117,14 +130,14 @@ fun PlayerScreenContent(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "词库 ${state.WordCount} 词",
+                    text = "$repeatLabel · 词库 ${state.WordCount} 词",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        Spacer(modifier = Modifier.weight(0.15f))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -154,6 +167,14 @@ fun PlayerScreenContent(
         Spacer(modifier = Modifier.height(18.dp))
 
         SettingsBlock(
+            title = "每词重复  ${snapshot.RepeatCount} 次",
+            value = snapshot.RepeatCount.toFloat(),
+            valueRange = PlaybackPrefs.MinRepeatCount.toFloat()..PlaybackPrefs.MaxRepeatCount.toFloat(),
+            steps = PlaybackPrefs.MaxRepeatCount - PlaybackPrefs.MinRepeatCount - 1,
+            onValueChange = { onRepeatChange(it.toInt().coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)) },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        SettingsBlock(
             title = "跟读间隔  ${"%.1f".format(snapshot.GapMs / 1000f)} 秒",
             value = snapshot.GapMs.toFloat(),
             valueRange = PlaybackPrefs.MinGapMs.toFloat()..PlaybackPrefs.MaxGapMs.toFloat(),
@@ -167,7 +188,7 @@ fun PlayerScreenContent(
             onValueChange = onSpeedChange,
         )
 
-        Spacer(modifier = Modifier.weight(0.2f))
+        Spacer(modifier = Modifier.height(28.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -228,6 +249,7 @@ private fun SettingsBlock(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
+    steps: Int = 0,
 )
 {
     Column(modifier = Modifier.fillMaxWidth())
@@ -241,6 +263,7 @@ private fun SettingsBlock(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
+            steps = steps,
         )
     }
 }

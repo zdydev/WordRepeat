@@ -29,12 +29,21 @@ class PlaybackPrefs(
             _prefs.edit().putFloat(KeySpeed, value.coerceIn(MinSpeed, MaxSpeed)).apply()
         }
 
+    /** 每个单词连续播放几次后再进入下一个 */
+    var RepeatCount: Int
+        get() = _prefs.getInt(KeyRepeatCount, DefaultRepeatCount).coerceIn(MinRepeatCount, MaxRepeatCount)
+        set(value)
+        {
+            _prefs.edit().putInt(KeyRepeatCount, value.coerceIn(MinRepeatCount, MaxRepeatCount)).apply()
+        }
+
     fun Snapshot(): PlaybackSettings
     {
         return PlaybackSettings(
             Shuffle = Shuffle,
             GapMs = GapMs,
             Speed = Speed,
+            RepeatCount = RepeatCount,
         )
     }
 
@@ -44,6 +53,7 @@ class PlaybackPrefs(
         private const val KeyShuffle = "shuffle"
         private const val KeyGapMs = "gap_ms"
         private const val KeySpeed = "speed"
+        private const val KeyRepeatCount = "repeat_count"
 
         const val DefaultGapMs = 1800
         const val MinGapMs = 800
@@ -51,6 +61,9 @@ class PlaybackPrefs(
         const val DefaultSpeed = 1.0f
         const val MinSpeed = 0.75f
         const val MaxSpeed = 1.5f
+        const val DefaultRepeatCount = 3
+        const val MinRepeatCount = 1
+        const val MaxRepeatCount = 10
     }
 }
 
@@ -58,4 +71,5 @@ data class PlaybackSettings(
     val Shuffle: Boolean,
     val GapMs: Int,
     val Speed: Float,
+    val RepeatCount: Int,
 )

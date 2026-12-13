@@ -49,11 +49,23 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private var _shuffle: Boolean = false
     private var _gapMs: Int = PlaybackPrefs.DefaultGapMs
     private var _speed: Float = PlaybackPrefs.DefaultSpeed
+    private var _repeatCount: Int = PlaybackPrefs.DefaultRepeatCount
+    private var _repeatIndex: Int = 0
+    private var _awaitingNextWord: Boolean = false
 
     private val _gapRunnable = Runnable {
-        if (_isPlaying)
+        if (!_isPlaying)
         {
+            return@Runnable
+        }
+        if (_awaitingNextWord)
+        {
+            _awaitingNextWord = false
             PlayNext(fromCompletion = true)
+        }
+        else
+        {
+            ReplayCurrent()
         }
     }
 
@@ -97,6 +109,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         _shuffle = prefs.Shuffle
         _gapMs = prefs.GapMs
         _speed = prefs.Speed
+        _repeatCount = prefs.RepeatCount
         Publish()
     }
 
@@ -125,9 +138,12 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 _shuffle = intent.getBooleanExtra(ExtraShuffle, _shuffle)
                 _gapMs = intent.getIntExtra(ExtraGapMs, _gapMs)
                 _speed = intent.getFloatExtra(ExtraSpeed, _speed)
+                _repeatCount = intent.getIntExtra(ExtraRepeatCount, _repeatCount)
+                    .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
                 WordRepeatApp.Instance.Prefs.Shuffle = _shuffle
                 WordRepeatApp.Instance.Prefs.GapMs = _gapMs
                 WordRepeatApp.Instance.Prefs.Speed = _speed
+                WordRepeatApp.Instance.Prefs.RepeatCount = _repeatCount
                 ApplySpeed()
                 Publish()
                 UpdateNotification()
@@ -236,6 +252,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         _handler.removeCallbacks(_gapRunnable)
         _isPlaying = false
         _currentWord = ""
+        _repeatIndex = 0
+        _awaitingNextWord = false
         ReleasePlayer()
         AbandonFocus()
         Publish(status = "已停止")
@@ -246,6 +264,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
 
     private fun PlayPrevious()
     {
+        _handler.removeCallbacks(_gapRunnable)
+        _awaitingNextWord = false
         if (_words.isEmpty())
         {
             return
@@ -265,6 +285,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun PlayNext(fromCompletion: Boolean)
     {
         _handler.removeCallbacks(_gapRunnable)
+        _awaitingNextWord = false
         if (_words.isEmpty())
         {
             _scope.launch(Dispatchers.IO) {
@@ -292,18 +313,52 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         PlayWord(next)
     }
 
-    private fun PlayWord(entity: WordEntity)
+    private fun ReplayCurrent()
+    {
+        val player = _player
+        if (player == null || _currentWord.isBlank())
+        {
+            PlayNext(fromCompletion = true)
+            return
+        }
+        _repeatIndex = (_repeatIndex + 1).coerceAtMost(_repeatCount)
+        runCatching {
+            player.seekTo(0)
+            ApplySpeed(player)
+            player.start()
+            Publish(status = RepeatStatus("播放中"))
+            UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
+            UpdateNotification()
+        }.onFailure {
+            val entity = _words.firstOrNull { it.Word == _currentWord }
+            if (entity != null)
+            {
+                PlayWord(entity, resetRepeat = false)
+            }
+            else
+            {
+                PlayNext(fromCompletion = true)
+            }
+        }
+    }
+
+    private fun PlayWord(entity: WordEntity, resetRepeat: Boolean = true)
     {
         val file = File(entity.AudioPath)
         if (!file.isFile)
         {
             Publish(status = "缺少音频：${entity.Word}")
+            _awaitingNextWord = true
             _handler.postDelayed(_gapRunnable, 400L)
             return
         }
 
         ReleasePlayer()
         _currentWord = entity.Word
+        if (resetRepeat)
+        {
+            _repeatIndex = 1
+        }
         try
         {
             val player = MediaPlayer()
@@ -319,35 +374,61 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 if (_isPlaying)
                 {
                     it.start()
-                    Publish(status = "播放中")
+                    Publish(status = RepeatStatus("播放中"))
                     UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
                     UpdateNotification()
                     UpdateSessionMetadata(entity.Word)
-                    _scope.launch(Dispatchers.IO) {
-                        WordRepeatApp.Instance.Words.MarkPlayedAsync(entity.Word)
-                        _words = WordRepeatApp.Instance.Words.GetAllAsync()
+                    if (resetRepeat)
+                    {
+                        _scope.launch(Dispatchers.IO) {
+                            WordRepeatApp.Instance.Words.MarkPlayedAsync(entity.Word)
+                            _words = WordRepeatApp.Instance.Words.GetAllAsync()
+                        }
                     }
                 }
             }
             player.setOnCompletionListener {
-                Publish(status = "跟读中…")
-                UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
-                _handler.postDelayed(_gapRunnable, _gapMs.toLong())
+                OnWordPlaybackCompleted()
             }
             player.setOnErrorListener { _, _, _ ->
                 Publish(status = "播放出错：${entity.Word}")
+                _awaitingNextWord = true
                 _handler.postDelayed(_gapRunnable, 600L)
                 true
             }
             _player = player
             player.prepareAsync()
-            Publish(status = "准备播放")
+            Publish(status = RepeatStatus("准备播放"))
         }
         catch (_: Exception)
         {
             Publish(status = "无法播放：${entity.Word}")
+            _awaitingNextWord = true
             _handler.postDelayed(_gapRunnable, 600L)
         }
+    }
+
+    private fun OnWordPlaybackCompleted()
+    {
+        if (_repeatIndex < _repeatCount)
+        {
+            _awaitingNextWord = false
+            Publish(status = RepeatStatus("跟读中"))
+            UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
+            _handler.postDelayed(_gapRunnable, _gapMs.toLong())
+        }
+        else
+        {
+            _awaitingNextWord = true
+            Publish(status = "跟读中… 即将下一个")
+            UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
+            _handler.postDelayed(_gapRunnable, _gapMs.toLong())
+        }
+    }
+
+    private fun RepeatStatus(prefix: String): String
+    {
+        return "$prefix · 第 $_repeatIndex/$_repeatCount 次"
     }
 
     private fun ApplySpeed(player: MediaPlayer? = _player)
@@ -457,7 +538,14 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         }
 
         val title = _currentWord.ifBlank { getString(R.string.app_name) }
-        val text = if (_isPlaying) "播放中 · 跟读间隔 ${_gapMs}ms" else PlayerStateHub.State.value.StatusText
+        val text = if (_isPlaying)
+        {
+            "第 $_repeatIndex/$_repeatCount 次 · 间隔 ${_gapMs}ms"
+        }
+        else
+        {
+            PlayerStateHub.State.value.StatusText
+        }
 
         return NotificationCompat.Builder(this, ChannelId)
             .setContentTitle(title)
@@ -536,6 +624,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 Shuffle = _shuffle,
                 GapMs = _gapMs,
                 Speed = _speed,
+                RepeatCount = _repeatCount,
+                RepeatIndex = _repeatIndex,
                 StatusText = status ?: PlayerStateHub.State.value.StatusText,
             )
         )
@@ -581,6 +671,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         const val ExtraShuffle = "shuffle"
         const val ExtraGapMs = "gap_ms"
         const val ExtraSpeed = "speed"
+        const val ExtraRepeatCount = "repeat_count"
 
         private const val ChannelId = "word_repeat_playback"
         private const val NotificationId = 42
