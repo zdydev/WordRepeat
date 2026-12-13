@@ -5,70 +5,104 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import local.wordrepeat.WordRepeatApp
 import local.wordrepeat.data.WordEntity
 import local.wordrepeat.player.PlayerService
+import local.wordrepeat.player.PreviewPlayer
 
 data class LibraryUiState(
     val Words: List<WordEntity> = emptyList(),
-    val BusyWord: String? = null,
+    val Busy: Boolean = false,
+    val ManagingWord: String? = null,
+    val ManageMessage: String = "",
+    val Toast: String = "",
 )
 
 class LibraryScreenViewModel : ViewModel()
 {
-    private val _busyWord = MutableStateFlow<String?>(null)
+    private val _busy = MutableStateFlow(false)
+    private val _managingWord = MutableStateFlow<String?>(null)
+    private val _manageMessage = MutableStateFlow("")
     private val _toast = MutableStateFlow("")
 
     val UiState: StateFlow<LibraryUiState> =
         combine(
             WordRepeatApp.Instance.Words.ObserveWords(),
-            _busyWord,
-        ) { words, busy ->
-            LibraryUiState(Words = words, BusyWord = busy)
+            _busy,
+            _managingWord,
+            _manageMessage,
+            _toast,
+        ) { words, busy, managing, manageMessage, toast ->
+            LibraryUiState(
+                Words = words,
+                Busy = busy,
+                ManagingWord = managing,
+                ManageMessage = manageMessage,
+                Toast = toast,
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             LibraryUiState(),
         )
 
-    val Toast: StateFlow<String> = _toast.asStateFlow()
+    fun OpenManage(word: String)
+    {
+        _managingWord.value = word
+        _manageMessage.value = ""
+    }
+
+    fun CloseManage()
+    {
+        PreviewPlayer.Stop()
+        _managingWord.value = null
+        _manageMessage.value = ""
+    }
+
+    fun Play(word: WordEntity)
+    {
+        PreviewPlayer.Play(word.AudioPath)
+    }
+
+    fun Refresh(word: String)
+    {
+        viewModelScope.launch {
+            _busy.value = true
+            _manageMessage.value = "正在重新获取发音和释义…"
+            val result = WordRepeatApp.Instance.Words.RefreshAudioAndMeaningAsync(word)
+            _busy.value = false
+            _manageMessage.value = if (result.Succeeded) "已更新" else result.ResultMsg
+        }
+    }
+
+    fun Save(word: String, meaningZh: String, note: String)
+    {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = WordRepeatApp.Instance.Words.UpdateDetailsAsync(word, meaningZh, note)
+            _busy.value = false
+            _manageMessage.value = if (result.Succeeded) "已保存" else result.ResultMsg
+        }
+    }
 
     fun Delete(word: String)
     {
         viewModelScope.launch {
-            _busyWord.value = word
+            _busy.value = true
             val result = WordRepeatApp.Instance.Words.DeleteAsync(word)
-            _busyWord.value = null
+            _busy.value = false
             if (result.Succeeded)
             {
+                CloseManage()
                 _toast.value = "已删除 $word"
                 PlayerService.Send(WordRepeatApp.Instance, PlayerService.ActionRefreshQueue)
             }
             else
             {
-                _toast.value = result.ResultMsg
-            }
-        }
-    }
-
-    fun RefreshAudio(word: String)
-    {
-        viewModelScope.launch {
-            _busyWord.value = word
-            _toast.value = "正在重新获取发音…"
-            val result = WordRepeatApp.Instance.Words.RefreshAudioAsync(word)
-            _busyWord.value = null
-            _toast.value = if (result.Succeeded)
-            {
-                "已更新发音：$word"
-            }
-            else
-            {
-                result.ResultMsg
+                _manageMessage.value = result.ResultMsg
             }
         }
     }
@@ -76,5 +110,11 @@ class LibraryScreenViewModel : ViewModel()
     fun ConsumeToast()
     {
         _toast.value = ""
+    }
+
+    override fun onCleared()
+    {
+        PreviewPlayer.Stop()
+        super.onCleared()
     }
 }

@@ -9,4 +9,8 @@ data class WordEntity(
     val AddedAt: Long,
     val PlayCount: Int = 0,
     val LastPlayed: Long = 0L,
+    val MeaningZh: String = "",
+    val Phonetic: String = "",
+    /** 用户自己写的关联短语 / 句子 */
+    val Note: String = "",
 )

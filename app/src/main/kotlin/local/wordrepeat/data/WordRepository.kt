@@ -3,6 +3,7 @@ package local.wordrepeat.data
 import android.content.Context
 import kotlinx.coroutines.flow.StateFlow
 import local.wordrepeat.audio.AudioSourceResolver
+import local.wordrepeat.audio.MeaningLookup
 import local.wordrepeat.common.AudioFiles
 import local.wordrepeat.common.WordText
 import local.wordrepeat.common.results.ApiResult
@@ -13,6 +14,7 @@ import java.io.File
 class WordRepository(
     private val _store: WordStore,
     private val _audio: AudioSourceResolver,
+    private val _meanings: MeaningLookup,
     private val _context: Context,
 )
 {
@@ -24,6 +26,51 @@ class WordRepository(
     suspend fun GetAllAsync(): List<WordEntity>
     {
         return _store.GetAllAsync()
+    }
+
+    suspend fun AddWordAsync(raw: String): ApiResult<WordEntity>
+    {
+        val word = WordText.Normalize(raw)
+        if (word.isEmpty())
+        {
+            return ApiResult.Fail(ErrorCodes.ValidationError, "请输入单词或短语")
+        }
+
+        val existing = _store.GetByWordAsync(word)
+        val audio = _audio.ResolveAsync(word, forceRefresh = existing == null || !File(existing.AudioPath).isFile)
+        if (!audio.Succeeded || audio.Data == null)
+        {
+            return ApiResult.Fail(
+                audio.ResultCode.takeIf { it != ErrorCodes.Success } ?: ErrorCodes.ThirdPartyError,
+                audio.ResultMsg.ifBlank { "发音下载失败" },
+            )
+        }
+
+        val meaning = _meanings.LookupAsync(word)
+        val meaningZh = meaning.Data?.MeaningZh.orEmpty()
+        val phonetic = meaning.Data?.Phonetic.orEmpty()
+
+        val now = System.currentTimeMillis()
+        val entity = if (existing == null)
+        {
+            WordEntity(
+                Word = word,
+                AudioPath = audio.Data!!.absolutePath,
+                AddedAt = now,
+                MeaningZh = meaningZh,
+                Phonetic = phonetic,
+            )
+        }
+        else
+        {
+            existing.copy(
+                AudioPath = audio.Data!!.absolutePath,
+                MeaningZh = meaningZh.ifBlank { existing.MeaningZh },
+                Phonetic = phonetic.ifBlank { existing.Phonetic },
+            )
+        }
+        _store.UpsertAsync(entity)
+        return ApiResult.Success(entity)
     }
 
     suspend fun ImportTextAsync(
@@ -45,32 +92,20 @@ class WordRepository(
         for ((index, word) in words.withIndex())
         {
             onProgress(index + 1, words.size, word)
-            val existing = _store.GetByWordAsync(word)
-            val force = existing == null || existing.AudioPath.isBlank() || !File(existing.AudioPath).isFile
-            val audio = _audio.ResolveAsync(word, forceRefresh = force)
-            if (!audio.Succeeded || audio.Data == null)
+            val before = _store.GetByWordAsync(word)
+            val result = AddWordAsync(word)
+            if (!result.Succeeded)
             {
                 failed += 1
                 failures.add(word)
                 continue
             }
-            val now = System.currentTimeMillis()
-            if (existing == null)
+            if (before == null)
             {
-                _store.UpsertAsync(
-                    WordEntity(
-                        Word = word,
-                        AudioPath = audio.Data!!.absolutePath,
-                        AddedAt = now,
-                        PlayCount = 0,
-                        LastPlayed = 0L,
-                    )
-                )
                 added += 1
             }
             else
             {
-                _store.UpsertAsync(existing.copy(AudioPath = audio.Data!!.absolutePath))
                 refreshed += 1
             }
         }
@@ -84,9 +119,25 @@ class WordRepository(
         )
         if (added == 0 && refreshed == 0)
         {
-            return ApiResult.Fail(ErrorCodes.ThirdPartyError, "发音下载失败", summary)
+            return ApiResult.Fail(ErrorCodes.ThirdPartyError, "导入失败", summary)
         }
         return ApiResult.Success(summary)
+    }
+
+    suspend fun UpdateDetailsAsync(
+        word: String,
+        meaningZh: String,
+        note: String,
+    ): ApiResult<WordEntity>
+    {
+        val entity = _store.GetByWordAsync(word)
+            ?: return ApiResult.Fail(ErrorCodes.NotFound, ErrorMessages.NotFound)
+        val next = entity.copy(
+            MeaningZh = meaningZh.trim(),
+            Note = note.trim(),
+        )
+        _store.UpsertAsync(next)
+        return ApiResult.Success(next)
     }
 
     suspend fun DeleteAsync(word: String): ApiResult<Unit>
@@ -110,13 +161,11 @@ class WordRepository(
         return ApiResult.Success(Unit)
     }
 
-    suspend fun RefreshAudioAsync(word: String): ApiResult<File>
+    suspend fun RefreshAudioAndMeaningAsync(word: String): ApiResult<WordEntity>
     {
         val entity = _store.GetByWordAsync(word)
-        if (entity == null)
-        {
-            return ApiResult.Fail(ErrorCodes.NotFound, ErrorMessages.NotFound)
-        }
+            ?: return ApiResult.Fail(ErrorCodes.NotFound, ErrorMessages.NotFound)
+
         val audio = _audio.ResolveAsync(word, forceRefresh = true)
         if (!audio.Succeeded || audio.Data == null)
         {
@@ -125,8 +174,14 @@ class WordRepository(
                 audio.ResultMsg.ifBlank { ErrorMessages.ThirdPartyError },
             )
         }
-        _store.UpsertAsync(entity.copy(AudioPath = audio.Data!!.absolutePath))
-        return ApiResult.Success(audio.Data!!)
+        val meaning = _meanings.LookupAsync(word)
+        val next = entity.copy(
+            AudioPath = audio.Data!!.absolutePath,
+            MeaningZh = meaning.Data?.MeaningZh?.ifBlank { entity.MeaningZh } ?: entity.MeaningZh,
+            Phonetic = meaning.Data?.Phonetic?.ifBlank { entity.Phonetic } ?: entity.Phonetic,
+        )
+        _store.UpsertAsync(next)
+        return ApiResult.Success(next)
     }
 
     suspend fun MarkPlayedAsync(word: String)

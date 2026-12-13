@@ -2,6 +2,7 @@ package local.wordrepeat
 
 import android.app.Application
 import local.wordrepeat.audio.AudioSourceResolver
+import local.wordrepeat.audio.MeaningLookup
 import local.wordrepeat.data.WordRepository
 import local.wordrepeat.data.WordStore
 import local.wordrepeat.player.PlaybackPrefs
@@ -19,6 +20,9 @@ class WordRepeatApp : Application()
     lateinit var Audio: AudioSourceResolver
         private set
 
+    lateinit var Meanings: MeaningLookup
+        private set
+
     lateinit var Prefs: PlaybackPrefs
         private set
 
@@ -28,7 +32,8 @@ class WordRepeatApp : Application()
         Instance = this
         Store = WordStore(this)
         Audio = AudioSourceResolver(this)
-        Words = WordRepository(Store, Audio, this)
+        Meanings = MeaningLookup()
+        Words = WordRepository(Store, Audio, Meanings, this)
         Prefs = PlaybackPrefs(this)
         PlayerStateHub.Publish(
             PlayerSnapshot(
