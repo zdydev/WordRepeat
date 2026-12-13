@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import local.wordrepeat.WordRepeatApp
 import local.wordrepeat.data.WordEntity
+import local.wordrepeat.player.PlaybackGateway
 import local.wordrepeat.player.PlayerService
 import local.wordrepeat.player.PreviewPlayer
 
@@ -64,7 +65,7 @@ class LibraryScreenViewModel : ViewModel()
 
     fun Play(word: WordEntity)
     {
-        PreviewPlayer.Play(word.AudioPath)
+        PlaybackGateway.PlayFrom(WordRepeatApp.Instance, word.Word)
     }
 
     fun Refresh(word: String)

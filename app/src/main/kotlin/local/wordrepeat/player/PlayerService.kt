@@ -122,7 +122,17 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     {
         when (intent?.action)
         {
-            ActionPlay -> StartPlayback()
+            ActionPlay ->
+            {
+                ReloadGlobalPrefs()
+                StartPlayback()
+            }
+            ActionPlayFrom ->
+            {
+                ReloadGlobalPrefs()
+                val startWord = intent.getStringExtra(ExtraStartWord)
+                StartPlaybackFrom(startWord)
+            }
             ActionPause -> PausePlayback()
             ActionToggle ->
             {
@@ -132,6 +142,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 }
                 else
                 {
+                    ReloadGlobalPrefs()
                     StartPlayback()
                 }
             }
@@ -211,8 +222,28 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         }
     }
 
+    private fun ReloadGlobalPrefs()
+    {
+        val prefs = WordRepeatApp.Instance.Prefs.Snapshot()
+        _shuffle = prefs.Shuffle
+        _gapMs = prefs.GapMs
+        _speed = prefs.Speed
+        _repeatCount = prefs.RepeatCount
+        _speakMeaning = prefs.SpeakMeaning
+        ApplySpeed()
+        Publish()
+    }
+
     private fun StartPlayback()
     {
+        StartPlaybackFrom(startWord = _currentWord.ifBlank { null })
+    }
+
+    private fun StartPlaybackFrom(startWord: String?)
+    {
+        _handler.removeCallbacks(_gapRunnable)
+        _meaningSpeaker?.Stop()
+        _awaitingNextWord = false
         _scope.launch(Dispatchers.IO) {
             _words = WordRepeatApp.Instance.Words.GetAllAsync()
             launch(Dispatchers.Main) {
@@ -231,16 +262,24 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 }
                 _isPlaying = true
                 StartAsForeground()
-                if (_currentWord.isBlank() || _player == null)
+
+                val target = startWord?.let { key ->
+                    _words.firstOrNull { it.Word.equals(key, ignoreCase = true) }
+                }
+                if (target != null)
                 {
-                    PlayNext(fromCompletion = false)
+                    PlayWord(target, resetRepeat = true)
+                }
+                else if (_currentWord.isNotBlank() && _player != null)
+                {
+                    _player?.start()
+                    Publish(status = RepeatStatus("播放英文"))
+                    UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
+                    UpdateNotification()
                 }
                 else
                 {
-                    _player?.start()
-                    Publish(status = "播放中")
-                    UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
-                    UpdateNotification()
+                    PlayNext(fromCompletion = false)
                 }
             }
         }
@@ -700,6 +739,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     companion object
     {
         const val ActionPlay = "local.wordrepeat.action.PLAY"
+        const val ActionPlayFrom = "local.wordrepeat.action.PLAY_FROM"
         const val ActionPause = "local.wordrepeat.action.PAUSE"
         const val ActionToggle = "local.wordrepeat.action.TOGGLE"
         const val ActionNext = "local.wordrepeat.action.NEXT"
@@ -713,6 +753,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         const val ExtraSpeed = "speed"
         const val ExtraRepeatCount = "repeat_count"
         const val ExtraSpeakMeaning = "speak_meaning"
+        const val ExtraStartWord = "start_word"
 
         private const val ChannelId = "word_repeat_playback"
         private const val NotificationId = 42
@@ -721,9 +762,11 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         {
             val intent = Intent(context, PlayerService::class.java).setAction(action)
             intent.configure()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                (action == ActionPlay || action == ActionToggle)
-            )
+            val needsForeground =
+                action == ActionPlay ||
+                    action == ActionPlayFrom ||
+                    action == ActionToggle
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && needsForeground)
             {
                 context.startForegroundService(intent)
             }

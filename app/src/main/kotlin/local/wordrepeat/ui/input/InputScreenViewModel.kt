@@ -13,6 +13,7 @@ import local.wordrepeat.WordRepeatApp
 import local.wordrepeat.common.WordText
 import local.wordrepeat.data.DevAiWordPack
 import local.wordrepeat.data.WordEntity
+import local.wordrepeat.player.PlaybackGateway
 import local.wordrepeat.player.PlayerService
 import local.wordrepeat.player.PreviewPlayer
 
@@ -183,7 +184,8 @@ class InputScreenViewModel : ViewModel()
 
     fun PlayManaged(word: WordEntity)
     {
-        PreviewPlayer.Play(word.AudioPath)
+        // 列表/管理里的播放走全局配置（重复、跟读间隔、读中文等）
+        PlaybackGateway.PlayFrom(WordRepeatApp.Instance, word.Word)
     }
 
     fun RefreshManaged(word: String)

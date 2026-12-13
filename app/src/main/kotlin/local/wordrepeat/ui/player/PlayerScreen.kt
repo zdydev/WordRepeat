@@ -107,6 +107,14 @@ fun PlayerScreenContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.Start),
         )
+        Text(
+            text = "下方为全局播放设置，词库列表点播放也会用同一套。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(top = 4.dp),
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -197,6 +205,14 @@ fun PlayerScreenContent(
 
         Spacer(modifier = Modifier.height(18.dp))
 
+        Text(
+            text = "全局设置",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(bottom = 4.dp),
+        )
         SettingsBlock(
             title = "每词重复  ${snapshot.RepeatCount} 次",
             value = snapshot.RepeatCount.toFloat(),

@@ -228,7 +228,14 @@ fun InputScreenContent(
                     fontWeight = FontWeight.Medium,
                 )
                 Text(
-                    text = if (state.Words.isEmpty()) "还没有词" else "共 ${state.Words.size} 个 · 点开管理",
+                    text = if (state.Words.isEmpty())
+                    {
+                        "还没有词"
+                    }
+                    else
+                    {
+                        "共 ${state.Words.size} 个 · 喇叭用全局设置播放 · 点开管理"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

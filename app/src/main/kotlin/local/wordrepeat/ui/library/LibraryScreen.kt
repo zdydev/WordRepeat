@@ -72,7 +72,7 @@ fun LibraryScreen(
             }
             else
             {
-                "共 ${state.Words.size} 个词 · 点开可管理发音、释义和关联"
+                "共 ${state.Words.size} 个词 · 喇叭按全局设置播放 · 点开可管理"
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
