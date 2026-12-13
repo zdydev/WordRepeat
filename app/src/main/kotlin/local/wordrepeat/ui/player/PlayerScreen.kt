@@ -86,14 +86,6 @@ fun PlayerScreenContent(
 )
 {
     val snapshot = state.Snapshot
-    val repeatLabel = if (snapshot.RepeatIndex > 0 && snapshot.CurrentWord.isNotBlank())
-    {
-        "第 ${snapshot.RepeatIndex}/${snapshot.RepeatCount} 次"
-    }
-    else
-    {
-        "每词 ${snapshot.RepeatCount} 次"
-    }
 
     Column(
         modifier = modifier
@@ -105,7 +97,7 @@ fun PlayerScreenContent(
     {
         PageHeader(
             title = "播放",
-            subtitle = "${snapshot.StatusText}\n下方为全局播放设置，词库列表点播放也会用同一套。",
+            subtitle = "下方设置全局生效，词库喇叭也用同一套。",
             modifier = Modifier.align(Alignment.Start),
         )
 
@@ -164,9 +156,10 @@ fun PlayerScreenContent(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "$repeatLabel · 词库 ${state.WordCount} 词",
+                    text = ShortPlaybackTip(snapshot.StatusText, snapshot.RepeatIndex, snapshot.RepeatCount),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -320,6 +313,30 @@ fun PlayerScreenContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+/** 词卡底部短提示：读中文 / 英文 / 跟读 · 1/3 */
+private fun ShortPlaybackTip(status: String, repeatIndex: Int, repeatCount: Int): String
+{
+    val tip = when
+    {
+        status.contains("读中文") -> "读中文"
+        status.contains("播放英文") || status.contains("播放中") || status.contains("准备播放") -> "英文"
+        status.contains("跟读") -> "跟读"
+        status.contains("暂停") -> "已暂停"
+        status.contains("停止") -> "已停止"
+        status.contains("词库为空") -> "词库为空"
+        status.contains("出错") || status.contains("无法") || status.contains("缺少") -> "出错"
+        else -> "就绪"
+    }
+    return if (repeatIndex > 0 && tip != "就绪" && tip != "词库为空" && tip != "出错")
+    {
+        "$tip · $repeatIndex/$repeatCount"
+    }
+    else
+    {
+        tip
     }
 }
 
