@@ -6,11 +6,10 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#000000"
-        android:pathData="M40,52c0,-2.2 1.8,-4 4,-4h2c2.2,0 4,1.8 4,4v12c0,2.2 -1.8,4 -4,4h-2c-2.2,0 -4,-1.8 -4,-4z" />
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <!-- Play cutout approximated as lighter overlay is not available; use solid play on disc via smaller inset triangle as hole with evenOdd -->
     <path
         android:fillColor="#000000"
-        android:pathData="M52,42c0,-2.2 1.8,-4 4,-4h2c2.2,0 4,1.8 4,4v22c0,2.2 -1.8,4 -4,4h-2c-2.2,0 -4,-1.8 -4,-4z" />
-    <path
-        android:fillColor="#000000"
-        android:pathData="M64,48c0,-2.2 1.8,-4 4,-4h2c2.2,0 4,1.8 4,4v16c0,2.2 -1.8,4 -4,4h-2c-2.2,0 -4,-1.8 -4,-4z" />
+        android:fillType="evenOdd"
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0 M47,43 L47,65 L68,54 Z" />
 </vector>
