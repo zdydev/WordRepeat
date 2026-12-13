@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -117,10 +118,14 @@ fun InputScreenContent(
             onValueChange = onDraftChange,
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.IsBusy,
-            singleLine = true,
-            placeholder = { Text("agent 或 测试") },
+            // 用 maxLines 而非 singleLine，避免部分机型中文输入法组字被打断
+            maxLines = 1,
+            placeholder = { Text("英文 agent，或中文 测试") },
             shape = RoundedCornerShape(16.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(
                 onDone = {
                     focusManager.clearFocus()

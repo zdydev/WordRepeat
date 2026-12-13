@@ -67,6 +67,35 @@ object WordText
         return words.toList()
     }
 
+    /**
+     * 录入框取第一条：中文原样保留，英文走规范化。
+     */
+    fun TakeFirstEntry(raw: String?): Pair<String, String>
+    {
+        if (raw.isNullOrBlank())
+        {
+            return "" to ""
+        }
+        val lines = raw.split('\n', '\r')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (lines.isEmpty())
+        {
+            return "" to ""
+        }
+        val firstRaw = lines.first()
+        val first = if (ContainsChinese(firstRaw))
+        {
+            firstRaw
+        }
+        else
+        {
+            Normalize(firstRaw)
+        }
+        val remaining = lines.drop(1).joinToString("\n")
+        return first to remaining
+    }
+
     private fun IsEdgePunctuation(ch: Char): Boolean
     {
         return EdgePunctuation.indexOf(ch) >= 0

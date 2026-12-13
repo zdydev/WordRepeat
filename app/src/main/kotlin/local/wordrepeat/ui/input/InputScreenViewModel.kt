@@ -67,16 +67,14 @@ class InputScreenViewModel : ViewModel()
         {
             return
         }
-        val lines = WordText.SplitLines(_form.value.Draft)
-        if (lines.isEmpty())
+        val (first, remaining) = WordText.TakeFirstEntry(_form.value.Draft)
+        if (first.isEmpty())
         {
             _form.update {
-                it.copy(Message = "粘贴一个单词或短语后再添加", IsError = true)
+                it.copy(Message = "输入英文词，或直接输入中文（如：测试）", IsError = true)
             }
             return
         }
-        val first = lines.first()
-        val remaining = lines.drop(1).joinToString("\n")
         viewModelScope.launch {
             val lookingUp = if (WordText.ContainsChinese(first))
             {
