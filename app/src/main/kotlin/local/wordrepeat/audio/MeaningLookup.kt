@@ -148,7 +148,7 @@ class MeaningLookup
             val wordObj = FirstWordObject(wordNode) ?: return ""
             val trs = wordObj["trs"]?.jsonArray ?: return ""
             val parts = mutableListOf<String>()
-            for (item in trs.take(4))
+            for (item in trs.take(MaxSenses))
             {
                 val obj = item as? JsonObject ?: continue
                 val pos = TextOf(obj["pos"]).trim()
@@ -159,6 +159,7 @@ class MeaningLookup
                 {
                     continue
                 }
+                // 展示/播报只要短义，词性可留一点提示
                 parts.add(if (pos.isNotEmpty()) "$pos $tran" else tran)
             }
             parts.joinToString("；")
@@ -211,7 +212,7 @@ class MeaningLookup
             val list = root["web_trans"]?.jsonObject?.get("web-translation")?.jsonArray ?: return ""
             val first = list.firstOrNull() as? JsonObject ?: return ""
             val trans = first["trans"]?.jsonArray ?: return ""
-            trans.take(3).mapNotNull { item ->
+            trans.take(MaxSenses).mapNotNull { item ->
                 TextOf((item as? JsonObject)?.get("value")).takeIf { it.isNotBlank() }
             }.joinToString("；")
         }
@@ -343,5 +344,11 @@ class MeaningLookup
         {
             null
         }
+    }
+
+    companion object
+    {
+        /** 多义时最多保留两个义项，方便展示和朗读 */
+        const val MaxSenses = 2
     }
 }

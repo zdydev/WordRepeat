@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import local.wordrepeat.WordRepeatApp
+import local.wordrepeat.player.MeaningSpeaker
 import local.wordrepeat.player.PlaybackPrefs
 import local.wordrepeat.player.PlayerService
 import local.wordrepeat.player.PlayerSnapshot
@@ -30,11 +31,12 @@ class PlayerScreenViewModel(
             _app.Words.ObserveWords(),
         ) { snapshot, words ->
             val current = words.firstOrNull { it.Word == snapshot.CurrentWord }
+            val meaning = snapshot.MeaningZh.ifBlank { current?.MeaningZh.orEmpty() }
             PlayerScreenState(
                 Snapshot = snapshot.copy(
                     QueueSize = words.size,
                     Phonetic = snapshot.Phonetic.ifBlank { current?.Phonetic.orEmpty() },
-                    MeaningZh = snapshot.MeaningZh.ifBlank { current?.MeaningZh.orEmpty() },
+                    MeaningZh = MeaningSpeaker.Compact(meaning),
                 ),
                 WordCount = words.size,
             )
@@ -81,7 +83,26 @@ class PlayerScreenViewModel(
 
     fun SetSpeakMeaning(enabled: Boolean)
     {
-        ApplySettings(speakMeaning = enabled)
+        // 关掉「读中文」时一并关掉「先中后英」
+        ApplySettings(
+            speakMeaning = enabled,
+            chineseFirst = if (enabled) null else false,
+        )
+    }
+
+    fun SetChineseFirst(enabled: Boolean)
+    {
+        // 打开「先中后英」时自动打开「读中文」
+        ApplySettings(
+            speakMeaning = if (enabled) true else null,
+            chineseFirst = enabled,
+        )
+    }
+
+    /** 先英后中：开读中文且不中文优先 */
+    fun SetEnglishThenChinese()
+    {
+        ApplySettings(speakMeaning = true, chineseFirst = false)
     }
 
     private fun ApplySettings(
@@ -90,6 +111,7 @@ class PlayerScreenViewModel(
         speed: Float? = null,
         repeatCount: Int? = null,
         speakMeaning: Boolean? = null,
+        chineseFirst: Boolean? = null,
     )
     {
         val prefs = _app.Prefs
@@ -99,17 +121,27 @@ class PlayerScreenViewModel(
         val nextRepeat = (repeatCount ?: prefs.RepeatCount)
             .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
         val nextSpeakMeaning = speakMeaning ?: prefs.SpeakMeaning
+        val nextChineseFirst = if (!nextSpeakMeaning)
+        {
+            false
+        }
+        else
+        {
+            chineseFirst ?: prefs.ChineseFirst
+        }
         prefs.Shuffle = nextShuffle
         prefs.GapMs = nextGap
         prefs.Speed = nextSpeed
         prefs.RepeatCount = nextRepeat
         prefs.SpeakMeaning = nextSpeakMeaning
+        prefs.ChineseFirst = nextChineseFirst
         PlayerService.Send(getApplication(), PlayerService.ActionApplySettings) {
             putExtra(PlayerService.ExtraShuffle, nextShuffle)
             putExtra(PlayerService.ExtraGapMs, nextGap)
             putExtra(PlayerService.ExtraSpeed, nextSpeed)
             putExtra(PlayerService.ExtraRepeatCount, nextRepeat)
             putExtra(PlayerService.ExtraSpeakMeaning, nextSpeakMeaning)
+            putExtra(PlayerService.ExtraChineseFirst, nextChineseFirst)
         }
         PlayerStateHub.Publish(
             PlayerStateHub.State.value.copy(
@@ -118,6 +150,7 @@ class PlayerScreenViewModel(
                 Speed = nextSpeed.coerceIn(PlaybackPrefs.MinSpeed, PlaybackPrefs.MaxSpeed),
                 RepeatCount = nextRepeat,
                 SpeakMeaning = nextSpeakMeaning,
+                ChineseFirst = nextChineseFirst,
             )
         )
     }

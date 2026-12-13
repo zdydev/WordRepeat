@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 用系统 TTS 朗读简短中文释义（英文真人音之后）。
+ * 用系统 TTS 朗读简短中文释义（可先于或后于英文真人音）。
  */
 class MeaningSpeaker(
     context: Context,
@@ -130,25 +130,33 @@ class MeaningSpeaker(
 
         fun Simplify(raw: String): String
         {
+            return Compact(raw, maxSenses = MaxSpeakSenses, maxChars = 48)
+        }
+
+        /** 展示用：最多两个短义项 */
+        fun Compact(raw: String, maxSenses: Int = MaxSpeakSenses, maxChars: Int = 64): String
+        {
             var text = raw.trim()
             if (text.isEmpty())
             {
                 return ""
             }
-            // 去掉词性前缀：n. / vt. / adj.
-            text = text.replace(Regex("(?i)^[a-z]+\\.\\s*"), "")
-            // 括号里的补充说明不朗读：测试（试验）→ 测试
             text = text
                 .replace(Regex("（[^）]*）"), "")
                 .replace(Regex("\\([^)]*\\)"), "")
                 .replace(Regex("\\s+"), " ")
                 .trim()
-            val first = text.split('；', ';', '，', ',', '、', '/')
+            val parts = text.split('；', ';')
                 .map { it.trim() }
-                .firstOrNull { it.isNotEmpty() }
-                .orEmpty()
-            // 再清一次可能残留的词性
-            return first.replace(Regex("(?i)^[a-z]+\\.\\s*"), "").take(36)
+                .filter { it.isNotEmpty() }
+                .map { sense ->
+                    sense.replace(Regex("(?i)^[a-z]+\\.\\s*"), "").trim()
+                }
+                .filter { it.isNotEmpty() }
+                .take(maxSenses.coerceAtLeast(1))
+            return parts.joinToString("；").take(maxChars)
         }
+
+        private const val MaxSpeakSenses = 2
     }
 }

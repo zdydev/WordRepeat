@@ -16,6 +16,7 @@ data class PlayerSnapshot(
     val RepeatCount: Int = PlaybackPrefs.DefaultRepeatCount,
     val RepeatIndex: Int = 0,
     val SpeakMeaning: Boolean = true,
+    val ChineseFirst: Boolean = false,
     val StatusText: String = "准备就绪",
 )
 

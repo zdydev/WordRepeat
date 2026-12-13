@@ -36,12 +36,20 @@ class PlaybackPrefs(
             _prefs.edit().putInt(KeyRepeatCount, value.coerceIn(MinRepeatCount, MaxRepeatCount)).apply()
         }
 
-    /** 英文播完后是否朗读简短中文释义 */
+    /** 是否朗读中文释义（与 ChineseFirst 配合：先英后中 / 先中后英） */
     var SpeakMeaning: Boolean
         get() = _prefs.getBoolean(KeySpeakMeaning, true)
         set(value)
         {
             _prefs.edit().putBoolean(KeySpeakMeaning, value).apply()
+        }
+
+    /** true = 每个词先读中文再读英文；false = 先英文，英文后读中文（默认） */
+    var ChineseFirst: Boolean
+        get() = _prefs.getBoolean(KeyChineseFirst, false)
+        set(value)
+        {
+            _prefs.edit().putBoolean(KeyChineseFirst, value).apply()
         }
 
     fun Snapshot(): PlaybackSettings
@@ -52,6 +60,7 @@ class PlaybackPrefs(
             Speed = Speed,
             RepeatCount = RepeatCount,
             SpeakMeaning = SpeakMeaning,
+            ChineseFirst = ChineseFirst,
         )
     }
 
@@ -63,6 +72,7 @@ class PlaybackPrefs(
         private const val KeySpeed = "speed"
         private const val KeyRepeatCount = "repeat_count"
         private const val KeySpeakMeaning = "speak_meaning"
+        private const val KeyChineseFirst = "chinese_first"
 
         const val DefaultGapMs = 1800
         const val MinGapMs = 800
@@ -82,4 +92,5 @@ data class PlaybackSettings(
     val Speed: Float,
     val RepeatCount: Int,
     val SpeakMeaning: Boolean,
+    val ChineseFirst: Boolean = false,
 )

@@ -9,6 +9,7 @@ import local.wordrepeat.common.WordText
 import local.wordrepeat.common.results.ApiResult
 import local.wordrepeat.common.results.ErrorCodes
 import local.wordrepeat.common.results.ErrorMessages
+import local.wordrepeat.player.MeaningSpeaker
 import java.io.File
 
 class WordRepository(
@@ -71,7 +72,9 @@ class WordRepository(
         }
 
         val meaning = _meanings.LookupAsync(word)
-        val meaningZh = meaning.Data?.MeaningZh.orEmpty().ifBlank { translatedFrom.orEmpty() }
+        val meaningZh = MeaningSpeaker.Compact(
+            meaning.Data?.MeaningZh.orEmpty().ifBlank { translatedFrom.orEmpty() }
+        )
         val phonetic = meaning.Data?.Phonetic.orEmpty()
 
         val now = System.currentTimeMillis()
@@ -163,7 +166,7 @@ class WordRepository(
         val entity = _store.GetByWordAsync(word)
             ?: return ApiResult.Fail(ErrorCodes.NotFound, ErrorMessages.NotFound)
         val next = entity.copy(
-            MeaningZh = meaningZh.trim(),
+            MeaningZh = MeaningSpeaker.Compact(meaningZh.trim()).ifBlank { meaningZh.trim() },
             Note = note.trim(),
         )
         _store.UpsertAsync(next)
@@ -205,9 +208,10 @@ class WordRepository(
             )
         }
         val meaning = _meanings.LookupAsync(word)
+        val lookedUp = MeaningSpeaker.Compact(meaning.Data?.MeaningZh.orEmpty())
         val next = entity.copy(
             AudioPath = audio.Data!!.absolutePath,
-            MeaningZh = meaning.Data?.MeaningZh?.ifBlank { entity.MeaningZh } ?: entity.MeaningZh,
+            MeaningZh = lookedUp.ifBlank { MeaningSpeaker.Compact(entity.MeaningZh) },
             Phonetic = meaning.Data?.Phonetic?.ifBlank { entity.Phonetic } ?: entity.Phonetic,
         )
         _store.UpsertAsync(next)

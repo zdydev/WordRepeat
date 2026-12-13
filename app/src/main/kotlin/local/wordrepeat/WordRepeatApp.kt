@@ -42,6 +42,7 @@ class WordRepeatApp : Application()
                 Speed = Prefs.Speed,
                 RepeatCount = Prefs.RepeatCount,
                 SpeakMeaning = Prefs.SpeakMeaning,
+                ChineseFirst = Prefs.ChineseFirst,
                 StatusText = "准备就绪",
             )
         )

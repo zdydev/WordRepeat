@@ -63,6 +63,8 @@ fun PlayerScreen(
         onSpeedChange = viewModel::SetSpeed,
         onRepeatChange = viewModel::SetRepeatCount,
         onSpeakMeaningChange = viewModel::SetSpeakMeaning,
+        onChineseFirstChange = viewModel::SetChineseFirst,
+        onEnglishThenChinese = viewModel::SetEnglishThenChinese,
         modifier = modifier,
     )
 }
@@ -78,6 +80,8 @@ fun PlayerScreenContent(
     onSpeedChange: (Float) -> Unit,
     onRepeatChange: (Int) -> Unit,
     onSpeakMeaningChange: (Boolean) -> Unit,
+    onChineseFirstChange: (Boolean) -> Unit = {},
+    onEnglishThenChinese: () -> Unit = {},
     modifier: Modifier = Modifier,
 )
 {
@@ -187,10 +191,30 @@ fun PlayerScreenContent(
                 label = "随机",
                 modifier = Modifier.weight(1f),
             )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        )
+        {
             SoftModeChip(
                 selected = snapshot.SpeakMeaning,
                 onClick = { onSpeakMeaningChange(!snapshot.SpeakMeaning) },
                 label = "读中文",
+                modifier = Modifier.weight(1f),
+            )
+            SoftModeChip(
+                selected = snapshot.SpeakMeaning && !snapshot.ChineseFirst,
+                onClick = onEnglishThenChinese,
+                label = "先英后中",
+                modifier = Modifier.weight(1f),
+            )
+            SoftModeChip(
+                selected = snapshot.SpeakMeaning && snapshot.ChineseFirst,
+                onClick = { onChineseFirstChange(!snapshot.ChineseFirst) },
+                label = "先中后英",
                 modifier = Modifier.weight(1f),
             )
         }

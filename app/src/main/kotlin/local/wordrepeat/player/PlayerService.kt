@@ -54,6 +54,8 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private var _repeatCount: Int = PlaybackPrefs.DefaultRepeatCount
     private var _repeatIndex: Int = 0
     private var _speakMeaning: Boolean = true
+    private var _chineseFirst: Boolean = false
+    private var _meaningSpokenForCurrentWord: Boolean = false
     private var _awaitingNextWord: Boolean = false
     private var _meaningSpeaker: MeaningSpeaker? = null
 
@@ -115,6 +117,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         _speed = prefs.Speed
         _repeatCount = prefs.RepeatCount
         _speakMeaning = prefs.SpeakMeaning
+        _chineseFirst = prefs.ChineseFirst
         Publish()
     }
 
@@ -157,11 +160,13 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 _repeatCount = intent.getIntExtra(ExtraRepeatCount, _repeatCount)
                     .coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)
                 _speakMeaning = intent.getBooleanExtra(ExtraSpeakMeaning, _speakMeaning)
+                _chineseFirst = intent.getBooleanExtra(ExtraChineseFirst, _chineseFirst)
                 WordRepeatApp.Instance.Prefs.Shuffle = _shuffle
                 WordRepeatApp.Instance.Prefs.GapMs = _gapMs
                 WordRepeatApp.Instance.Prefs.Speed = _speed
                 WordRepeatApp.Instance.Prefs.RepeatCount = _repeatCount
                 WordRepeatApp.Instance.Prefs.SpeakMeaning = _speakMeaning
+                WordRepeatApp.Instance.Prefs.ChineseFirst = _chineseFirst
                 ApplySpeed()
                 Publish()
                 UpdateNotification()
@@ -230,6 +235,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         _speed = prefs.Speed
         _repeatCount = prefs.RepeatCount
         _speakMeaning = prefs.SpeakMeaning
+        _chineseFirst = prefs.ChineseFirst
         ApplySpeed()
         Publish()
     }
@@ -410,11 +416,56 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         ReleasePlayer()
         _currentWord = entity.Word
         _currentPhonetic = entity.Phonetic
-        _currentMeaningZh = entity.MeaningZh
+        _currentMeaningZh = MeaningSpeaker.Compact(entity.MeaningZh)
         if (resetRepeat)
         {
             _repeatIndex = 1
+            _meaningSpokenForCurrentWord = false
         }
+
+        val meaning = MeaningSpeaker.Simplify(_currentMeaningZh)
+        val speakChineseFirst =
+            _speakMeaning && _chineseFirst && !_meaningSpokenForCurrentWord && meaning.isNotBlank()
+        if (speakChineseFirst && _isPlaying)
+        {
+            _meaningSpokenForCurrentWord = true
+            Publish(status = RepeatStatus("读中文 · $meaning"))
+            UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
+            UpdateNotification()
+            UpdateSessionMetadata(entity.Word)
+            if (resetRepeat)
+            {
+                _scope.launch(Dispatchers.IO) {
+                    WordRepeatApp.Instance.Words.MarkPlayedAsync(entity.Word)
+                    _words = WordRepeatApp.Instance.Words.GetAllAsync()
+                }
+            }
+            _meaningSpeaker?.Speak(meaning) {
+                _handler.post {
+                    if (_isPlaying && _currentWord == entity.Word)
+                    {
+                        StartEnglishAudio(entity, markPlayed = false)
+                    }
+                }
+            }
+            return
+        }
+
+        StartEnglishAudio(entity, markPlayed = resetRepeat)
+    }
+
+    private fun StartEnglishAudio(entity: WordEntity, markPlayed: Boolean)
+    {
+        val file = File(entity.AudioPath)
+        if (!file.isFile)
+        {
+            Publish(status = "缺少音频：${entity.Word}")
+            _awaitingNextWord = true
+            _handler.postDelayed(_gapRunnable, 400L)
+            return
+        }
+
+        ReleasePlayer()
         try
         {
             val player = MediaPlayer()
@@ -434,7 +485,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                     UpdateSessionState(PlaybackStateCompat.STATE_PLAYING)
                     UpdateNotification()
                     UpdateSessionMetadata(entity.Word)
-                    if (resetRepeat)
+                    if (markPlayed)
                     {
                         _scope.launch(Dispatchers.IO) {
                             WordRepeatApp.Instance.Words.MarkPlayedAsync(entity.Word)
@@ -467,8 +518,11 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
     private fun OnEnglishPlaybackCompleted()
     {
         UpdateSessionState(PlaybackStateCompat.STATE_PAUSED)
+        // 先中后英：中文已在英文前读过，英文后不再重复；先英后中：英文后读中文
         val meaning = MeaningSpeaker.Simplify(_currentMeaningZh)
-        if (_speakMeaning && meaning.isNotBlank() && _isPlaying)
+        val speakAfterEnglish =
+            _speakMeaning && !_chineseFirst && meaning.isNotBlank() && _isPlaying
+        if (speakAfterEnglish)
         {
             Publish(status = RepeatStatus("读中文 · $meaning"))
             _meaningSpeaker?.Speak(meaning) {
@@ -705,6 +759,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 RepeatCount = _repeatCount,
                 RepeatIndex = _repeatIndex,
                 SpeakMeaning = _speakMeaning,
+                ChineseFirst = _chineseFirst,
                 StatusText = status ?: PlayerStateHub.State.value.StatusText,
             )
         )
@@ -753,6 +808,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
         const val ExtraSpeed = "speed"
         const val ExtraRepeatCount = "repeat_count"
         const val ExtraSpeakMeaning = "speak_meaning"
+        const val ExtraChineseFirst = "chinese_first"
         const val ExtraStartWord = "start_word"
 
         private const val ChannelId = "word_repeat_playback"
