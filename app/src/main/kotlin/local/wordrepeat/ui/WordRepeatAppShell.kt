@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -21,8 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import local.wordrepeat.ui.input.InputScreen
 import local.wordrepeat.ui.library.LibraryScreen
+import local.wordrepeat.ui.mine.MineScreen
 import local.wordrepeat.ui.player.PlayerScreen
 
 @Composable
@@ -41,10 +41,10 @@ fun WordRepeatAppShell()
             )
             {
                 AppNavItem(
-                    selected = current == AppTab.Input,
-                    onClick = { tab = AppTab.Input.name },
-                    icon = Icons.Outlined.EditNote,
-                    label = "录入",
+                    selected = current == AppTab.Player,
+                    onClick = { tab = AppTab.Player.name },
+                    icon = Icons.Outlined.Headphones,
+                    label = "播放",
                 )
                 AppNavItem(
                     selected = current == AppTab.Library,
@@ -53,10 +53,10 @@ fun WordRepeatAppShell()
                     label = "词库",
                 )
                 AppNavItem(
-                    selected = current == AppTab.Player,
-                    onClick = { tab = AppTab.Player.name },
-                    icon = Icons.Outlined.Headphones,
-                    label = "播放",
+                    selected = current == AppTab.Mine,
+                    onClick = { tab = AppTab.Mine.name },
+                    icon = Icons.Outlined.Person,
+                    label = "我的",
                 )
             }
         },
@@ -64,9 +64,9 @@ fun WordRepeatAppShell()
         val contentModifier = Modifier.padding(innerPadding)
         when (current)
         {
-            AppTab.Input -> InputScreen(modifier = contentModifier)
-            AppTab.Library -> LibraryScreen(modifier = contentModifier)
             AppTab.Player -> PlayerScreen(modifier = contentModifier)
+            AppTab.Library -> LibraryScreen(modifier = contentModifier)
+            AppTab.Mine -> MineScreen(modifier = contentModifier)
         }
     }
 }

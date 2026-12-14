@@ -256,7 +256,7 @@ class PlayerService : Service(), AudioManager.OnAudioFocusChangeListener
                 if (_words.isEmpty())
                 {
                     _isPlaying = false
-                    Publish(status = "词库为空，先去录入单词")
+                    Publish(status = "词库为空，先在播放页加词")
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return@launch

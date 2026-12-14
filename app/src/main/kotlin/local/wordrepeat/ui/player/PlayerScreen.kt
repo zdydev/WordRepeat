@@ -1,6 +1,8 @@
 package local.wordrepeat.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,27 +16,42 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import local.wordrepeat.player.PlaybackPrefs
 import local.wordrepeat.ui.common.PageHeader
+import local.wordrepeat.ui.common.SoftBanner
 import local.wordrepeat.ui.common.SoftPanel
 import local.wordrepeat.ui.theme.SoftRadii
 
@@ -55,6 +73,8 @@ fun PlayerScreen(
     val state by viewModel.UiState.collectAsStateWithLifecycle()
     PlayerScreenContent(
         state = state,
+        onDraftChange = viewModel::OnDraftChange,
+        onAdd = viewModel::AddCurrent,
         onToggle = viewModel::TogglePlay,
         onNext = viewModel::Next,
         onPrevious = viewModel::Previous,
@@ -72,6 +92,8 @@ fun PlayerScreen(
 @Composable
 fun PlayerScreenContent(
     state: PlayerScreenState,
+    onDraftChange: (String) -> Unit,
+    onAdd: () -> Unit,
     onToggle: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -86,6 +108,10 @@ fun PlayerScreenContent(
 )
 {
     val snapshot = state.Snapshot
+    val focusManager = LocalFocusManager.current
+    var settingsExpanded by rememberSaveable { mutableStateOf(false) }
+    val settingsSummary =
+        "重复 ${snapshot.RepeatCount} · 间隔 ${"%.1f".format(snapshot.GapMs / 1000f)}s · ${"%.2f".format(snapshot.Speed)}x"
 
     Column(
         modifier = modifier
@@ -97,17 +123,82 @@ fun PlayerScreenContent(
     {
         PageHeader(
             title = "播放",
-            subtitle = "下方设置全局生效，词库喇叭也用同一套。",
+            subtitle = "顶部可快速加词 · 设置可折叠",
             accentTag = "跟读模式",
             modifier = Modifier.align(Alignment.Start),
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        )
+        {
+            OutlinedTextField(
+                value = state.Draft,
+                onValueChange = onDraftChange,
+                modifier = Modifier.weight(1f),
+                enabled = !state.Adding,
+                maxLines = 1,
+                placeholder = { Text("加词：中文或英文") },
+                shape = RoundedCornerShape(SoftRadii.Field),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        focusManager.clearFocus()
+                        onAdd()
+                    }
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                ),
+            )
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    onAdd()
+                },
+                enabled = !state.Adding && state.Draft.isNotBlank(),
+                modifier = Modifier.height(56.dp),
+                shape = RoundedCornerShape(SoftRadii.Field),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+            )
+            {
+                if (state.Adding)
+                {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+                else
+                {
+                    Text("添加")
+                }
+            }
+        }
+
+        if (state.AddMessage.isNotBlank())
+        {
+            Spacer(modifier = Modifier.height(8.dp))
+            SoftBanner(text = state.AddMessage, isError = state.AddIsError)
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         SoftPanel(
             tonal = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
             radius = SoftRadii.Hero,
-            contentPadding = 22.dp,
+            contentPadding = 20.dp,
         )
         {
             Column(
@@ -155,7 +246,7 @@ fun PlayerScreenContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = ShortPlaybackTip(snapshot.StatusText, snapshot.RepeatIndex, snapshot.RepeatCount),
                     style = MaterialTheme.typography.bodyMedium,
@@ -165,12 +256,11 @@ fun PlayerScreenContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         )
         {
             SoftModeChip(
@@ -185,20 +275,6 @@ fun PlayerScreenContent(
                 label = "随机",
                 modifier = Modifier.weight(1f),
             )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        )
-        {
-            SoftModeChip(
-                selected = snapshot.SpeakMeaning,
-                onClick = { onSpeakMeaningChange(!snapshot.SpeakMeaning) },
-                label = "读中文",
-                modifier = Modifier.weight(1f),
-            )
             SoftModeChip(
                 selected = snapshot.SpeakMeaning && !snapshot.ChineseFirst,
                 onClick = onEnglishThenChinese,
@@ -207,50 +283,87 @@ fun PlayerScreenContent(
             )
             SoftModeChip(
                 selected = snapshot.SpeakMeaning && snapshot.ChineseFirst,
-                onClick = { onChineseFirstChange(!snapshot.ChineseFirst) },
+                onClick = { onChineseFirstChange(true) },
                 label = "先中后英",
                 modifier = Modifier.weight(1f),
             )
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         SoftPanel(
             tonal = MaterialTheme.colorScheme.surfaceContainerLowest,
-            radius = SoftRadii.Panel,
-            contentPadding = 18.dp,
+            radius = SoftRadii.Card,
+            contentPadding = 12.dp,
         )
         {
-            Text(
-                text = "全局设置",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SoftRadii.Chip))
+                    .clickable { settingsExpanded = !settingsExpanded }
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            SettingsBlock(
-                title = "每词重复  ${snapshot.RepeatCount} 次",
-                value = snapshot.RepeatCount.toFloat(),
-                valueRange = PlaybackPrefs.MinRepeatCount.toFloat()..PlaybackPrefs.MaxRepeatCount.toFloat(),
-                steps = PlaybackPrefs.MaxRepeatCount - PlaybackPrefs.MinRepeatCount - 1,
-                onValueChange = { onRepeatChange(it.toInt().coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount)) },
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            SettingsBlock(
-                title = "跟读间隔  ${"%.1f".format(snapshot.GapMs / 1000f)} 秒",
-                value = snapshot.GapMs.toFloat(),
-                valueRange = PlaybackPrefs.MinGapMs.toFloat()..PlaybackPrefs.MaxGapMs.toFloat(),
-                onValueChange = { onGapChange(it.toInt()) },
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            SettingsBlock(
-                title = "语速  ${"%.2f".format(snapshot.Speed)}x",
-                value = snapshot.Speed,
-                valueRange = PlaybackPrefs.MinSpeed..PlaybackPrefs.MaxSpeed,
-                onValueChange = onSpeedChange,
-            )
+            {
+                Column(modifier = Modifier.weight(1f))
+                {
+                    Text(
+                        text = "全局设置",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = settingsSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    imageVector = if (settingsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (settingsExpanded) "收起" else "展开",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AnimatedVisibility(visible = settingsExpanded)
+            {
+                Column
+                {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SoftModeChip(
+                        selected = snapshot.SpeakMeaning,
+                        onClick = { onSpeakMeaningChange(!snapshot.SpeakMeaning) },
+                        label = if (snapshot.SpeakMeaning) "读中文：开" else "读中文：关",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SettingsBlock(
+                        title = "每词重复  ${snapshot.RepeatCount} 次",
+                        value = snapshot.RepeatCount.toFloat(),
+                        valueRange = PlaybackPrefs.MinRepeatCount.toFloat()..PlaybackPrefs.MaxRepeatCount.toFloat(),
+                        steps = PlaybackPrefs.MaxRepeatCount - PlaybackPrefs.MinRepeatCount - 1,
+                        onValueChange = {
+                            onRepeatChange(it.toInt().coerceIn(PlaybackPrefs.MinRepeatCount, PlaybackPrefs.MaxRepeatCount))
+                        },
+                    )
+                    SettingsBlock(
+                        title = "跟读间隔  ${"%.1f".format(snapshot.GapMs / 1000f)} 秒",
+                        value = snapshot.GapMs.toFloat(),
+                        valueRange = PlaybackPrefs.MinGapMs.toFloat()..PlaybackPrefs.MaxGapMs.toFloat(),
+                        onValueChange = { onGapChange(it.toInt()) },
+                    )
+                    SettingsBlock(
+                        title = "语速  ${"%.2f".format(snapshot.Speed)}x",
+                        value = snapshot.Speed,
+                        valueRange = PlaybackPrefs.MinSpeed..PlaybackPrefs.MaxSpeed,
+                        onValueChange = onSpeedChange,
+                    )
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -317,7 +430,6 @@ fun PlayerScreenContent(
     }
 }
 
-/** 词卡底部短提示：读中文 / 英文 / 跟读 · 1/3 */
 private fun ShortPlaybackTip(status: String, repeatIndex: Int, repeatCount: Int): String
 {
     val tip = when
@@ -352,11 +464,11 @@ private fun SoftModeChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.height(40.dp),
+        modifier = modifier.height(38.dp),
         label = {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center)
             {
-                Text(label, style = MaterialTheme.typography.labelLarge)
+                Text(label, style = MaterialTheme.typography.labelMedium)
             }
         },
         shape = RoundedCornerShape(SoftRadii.Chip),
@@ -382,7 +494,7 @@ private fun SettingsBlock(
     {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Slider(

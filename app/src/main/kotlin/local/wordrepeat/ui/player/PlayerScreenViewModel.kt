@@ -3,11 +3,15 @@ package local.wordrepeat.ui.player
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import local.wordrepeat.WordRepeatApp
+import local.wordrepeat.common.WordText
 import local.wordrepeat.player.MeaningSpeaker
 import local.wordrepeat.player.PlaybackPrefs
 import local.wordrepeat.player.PlayerService
@@ -17,6 +21,10 @@ import local.wordrepeat.player.PlayerStateHub
 data class PlayerScreenState(
     val Snapshot: PlayerSnapshot = PlayerSnapshot(),
     val WordCount: Int = 0,
+    val Draft: String = "",
+    val Adding: Boolean = false,
+    val AddMessage: String = "",
+    val AddIsError: Boolean = false,
 )
 
 class PlayerScreenViewModel(
@@ -24,12 +32,26 @@ class PlayerScreenViewModel(
 ) : AndroidViewModel(application)
 {
     private val _app = application as WordRepeatApp
+    private val _draft = MutableStateFlow("")
+    private val _adding = MutableStateFlow(false)
+    private val _addMessage = MutableStateFlow("")
+    private val _addIsError = MutableStateFlow(false)
+
+    private data class AddUi(
+        val Draft: String,
+        val Adding: Boolean,
+        val Message: String,
+        val IsError: Boolean,
+    )
 
     val UiState: StateFlow<PlayerScreenState> =
         combine(
             PlayerStateHub.State,
             _app.Words.ObserveWords(),
-        ) { snapshot, words ->
+            combine(_draft, _adding, _addMessage, _addIsError) { draft, adding, msg, err ->
+                AddUi(draft, adding, msg, err)
+            },
+        ) { snapshot, words, add ->
             val current = words.firstOrNull { it.Word == snapshot.CurrentWord }
             val meaning = snapshot.MeaningZh.ifBlank { current?.MeaningZh.orEmpty() }
             PlayerScreenState(
@@ -39,12 +61,77 @@ class PlayerScreenViewModel(
                     MeaningZh = MeaningSpeaker.Compact(meaning),
                 ),
                 WordCount = words.size,
+                Draft = add.Draft,
+                Adding = add.Adding,
+                AddMessage = add.Message,
+                AddIsError = add.IsError,
             )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             PlayerScreenState(),
         )
+
+    fun OnDraftChange(value: String)
+    {
+        _draft.value = value
+        if (_addMessage.value.isNotBlank())
+        {
+            _addMessage.value = ""
+            _addIsError.value = false
+        }
+    }
+
+    fun AddCurrent()
+    {
+        if (_adding.value)
+        {
+            return
+        }
+        val (first, remaining) = WordText.TakeFirstEntry(_draft.value)
+        if (first.isEmpty())
+        {
+            _addMessage.value = "请输入中文或英文"
+            _addIsError.value = true
+            return
+        }
+        viewModelScope.launch {
+            _adding.value = true
+            _addIsError.value = false
+            _addMessage.value = if (WordText.ContainsChinese(first))
+            {
+                "正在翻译…"
+            }
+            else
+            {
+                "正在添加…"
+            }
+            val result = _app.Words.AddWordAsync(first)
+            _adding.value = false
+            if (result.Succeeded && result.Data != null)
+            {
+                val outcome = result.Data!!
+                val english = outcome.Entity.Word
+                _draft.value = remaining
+                _addMessage.value = if (outcome.TranslatedFrom.isNullOrBlank())
+                {
+                    "已添加 $english"
+                }
+                else
+                {
+                    "「${outcome.TranslatedFrom}」→ $english"
+                }
+                _addIsError.value = false
+                // 只刷新队列，不打断当前播放
+                PlayerService.Send(_app, PlayerService.ActionRefreshQueue)
+            }
+            else
+            {
+                _addMessage.value = result.ResultMsg.ifBlank { "添加失败" }
+                _addIsError.value = true
+            }
+        }
+    }
 
     fun TogglePlay()
     {
@@ -83,7 +170,6 @@ class PlayerScreenViewModel(
 
     fun SetSpeakMeaning(enabled: Boolean)
     {
-        // 关掉「读中文」时一并关掉「先中后英」
         ApplySettings(
             speakMeaning = enabled,
             chineseFirst = if (enabled) null else false,
@@ -92,14 +178,12 @@ class PlayerScreenViewModel(
 
     fun SetChineseFirst(enabled: Boolean)
     {
-        // 打开「先中后英」时自动打开「读中文」
         ApplySettings(
             speakMeaning = if (enabled) true else null,
             chineseFirst = enabled,
         )
     }
 
-    /** 先英后中：开读中文且不中文优先 */
     fun SetEnglishThenChinese()
     {
         ApplySettings(speakMeaning = true, chineseFirst = false)
