@@ -33,7 +33,12 @@
 
 ## 浏览器划词（局域网）
 
-电脑 Chrome/Edge 加载 `browser-extension/`，手机 App **录入**页打开「局域网接收划词」，把地址和 Token 填进插件设置。网页划词右键即可同步到词库（需同一 Wi‑Fi）。详见 `browser-extension/README.md`。
+**Chrome、Edge 都支持。** 安装与配对步骤见：
+
+- [docs/浏览器划词插件安装.md](docs/浏览器划词插件安装.md)（推荐）
+- 插件目录：`browser-extension/`
+
+手机 App **录入**页打开「局域网接收划词」，把地址和 Token 填进插件；同一 Wi‑Fi 下划词右键即可同步。
 
 ## 另一台电脑怎么跑
 

@@ -1,28 +1,24 @@
 # 单词复读 · 浏览器划词插件
 
-Chrome / Edge（Manifest V3）：划词后右键「加入单词复读」，同步到局域网手机 App。
+**Chrome、Edge 都支持**（Chromium + Manifest V3）。
 
-## 安装
+网页划词 / 右键，把单词同步到局域网里的手机 App。
 
-1. 打开 `chrome://extensions` 或 `edge://extensions`
-2. 打开「开发者模式」
-3. 「加载已解压的扩展程序」→ 选择本目录 `browser-extension`
+## 完整安装说明
 
-## 配对
+请看仓库文档（含 Chrome / Edge 分步截图式步骤与排错）：
 
-1. 手机与电脑同一 Wi‑Fi
-2. App **录入**页打开「局域网接收划词」
-3. 复制「地址」和「Token」
-4. 点插件图标 →「打开设置」粘贴并保存 →「测试连接」
+→ [docs/浏览器划词插件安装.md](../docs/浏览器划词插件安装.md)
 
-## 使用
+## 最短步骤
 
-- 网页上选中单词 → 右键 → **加入单词复读：…**
-- 或点插件图标，手动输入后提交
+1. 手机 App「录入」打开 **局域网接收划词**，复制地址和 Token  
+2. Chrome 打开 `chrome://extensions`，或 Edge 打开 `edge://extensions`  
+3. 打开开发者模式 → **加载已解压的扩展程序** → 选中本目录  
+4. 插件设置里粘贴地址、Token → **测试连接**  
+5. 网页选中单词 → 右键 **加入单词复读**
 
-## 接口（App）
+## 接口
 
-- `GET /health` → `{ "ok": true, "app": "WordRepeat" }`
-- `POST /add`  
-  Headers: `Authorization: Bearer <token>`  
-  Body: `{ "word": "latency", "token": "<token>" }`
+- `GET /health`
+- `POST /add`（`Authorization: Bearer <token>`，body：`{ "word", "token" }`）
