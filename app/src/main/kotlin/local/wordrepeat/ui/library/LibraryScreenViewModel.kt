@@ -1,6 +1,8 @@
 package local.wordrepeat.ui.library
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -9,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import local.wordrepeat.WordRepeatApp
+import local.wordrepeat.data.WordBackup
 import local.wordrepeat.data.WordEntity
 import local.wordrepeat.player.PlaybackGateway
 import local.wordrepeat.player.PlayerService
@@ -20,29 +23,48 @@ data class LibraryUiState(
     val ManagingWord: String? = null,
     val ManageMessage: String = "",
     val Toast: String = "",
+    val ToastIsError: Boolean = false,
+    val PendingImportUri: Uri? = null,
 )
 
-class LibraryScreenViewModel : ViewModel()
+class LibraryScreenViewModel(
+    application: Application,
+) : AndroidViewModel(application)
 {
+    private val _app = application as WordRepeatApp
+    private val _backup = WordBackup(_app, _app.Store, _app.Prefs)
+
     private val _busy = MutableStateFlow(false)
     private val _managingWord = MutableStateFlow<String?>(null)
     private val _manageMessage = MutableStateFlow("")
     private val _toast = MutableStateFlow("")
+    private val _toastIsError = MutableStateFlow(false)
+    private val _pendingImportUri = MutableStateFlow<Uri?>(null)
+
+    private data class TipState(
+        val Toast: String,
+        val ToastIsError: Boolean,
+        val PendingImportUri: Uri?,
+    )
 
     val UiState: StateFlow<LibraryUiState> =
         combine(
-            WordRepeatApp.Instance.Words.ObserveWords(),
+            _app.Words.ObserveWords(),
             _busy,
             _managingWord,
             _manageMessage,
-            _toast,
-        ) { words, busy, managing, manageMessage, toast ->
+            combine(_toast, _toastIsError, _pendingImportUri) { toast, err, uri ->
+                TipState(toast, err, uri)
+            },
+        ) { words, busy, managing, manageMessage, tip ->
             LibraryUiState(
                 Words = words,
                 Busy = busy,
                 ManagingWord = managing,
                 ManageMessage = manageMessage,
-                Toast = toast,
+                Toast = tip.Toast,
+                ToastIsError = tip.ToastIsError,
+                PendingImportUri = tip.PendingImportUri,
             )
         }.stateIn(
             viewModelScope,
@@ -65,7 +87,7 @@ class LibraryScreenViewModel : ViewModel()
 
     fun Play(word: WordEntity)
     {
-        PlaybackGateway.PlayFrom(WordRepeatApp.Instance, word.Word)
+        PlaybackGateway.PlayFrom(_app, word.Word)
     }
 
     fun Refresh(word: String)
@@ -73,7 +95,7 @@ class LibraryScreenViewModel : ViewModel()
         viewModelScope.launch {
             _busy.value = true
             _manageMessage.value = "正在重新获取发音和释义…"
-            val result = WordRepeatApp.Instance.Words.RefreshAudioAndMeaningAsync(word)
+            val result = _app.Words.RefreshAudioAndMeaningAsync(word)
             _busy.value = false
             _manageMessage.value = if (result.Succeeded) "已更新" else result.ResultMsg
         }
@@ -83,7 +105,7 @@ class LibraryScreenViewModel : ViewModel()
     {
         viewModelScope.launch {
             _busy.value = true
-            val result = WordRepeatApp.Instance.Words.UpdateDetailsAsync(word, meaningZh, note)
+            val result = _app.Words.UpdateDetailsAsync(word, meaningZh, note)
             _busy.value = false
             _manageMessage.value = if (result.Succeeded) "已保存" else result.ResultMsg
         }
@@ -93,13 +115,13 @@ class LibraryScreenViewModel : ViewModel()
     {
         viewModelScope.launch {
             _busy.value = true
-            val result = WordRepeatApp.Instance.Words.DeleteAsync(word)
+            val result = _app.Words.DeleteAsync(word)
             _busy.value = false
             if (result.Succeeded)
             {
                 CloseManage()
-                _toast.value = "已删除 $word"
-                PlayerService.Send(WordRepeatApp.Instance, PlayerService.ActionRefreshQueue)
+                ShowToast("已删除 $word", isError = false)
+                PlayerService.Send(_app, PlayerService.ActionRefreshQueue)
             }
             else
             {
@@ -108,9 +130,79 @@ class LibraryScreenViewModel : ViewModel()
         }
     }
 
+    fun ExportBackup(uri: Uri)
+    {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = _backup.ExportToUri(uri)
+            _busy.value = false
+            if (result.Succeeded)
+            {
+                ShowToast(result.ResultMsg.ifBlank { "导出成功" }, isError = false)
+            }
+            else
+            {
+                ShowToast(result.ResultMsg.ifBlank { "导出失败" }, isError = true)
+            }
+        }
+    }
+
+    fun OfferImport(uri: Uri)
+    {
+        _pendingImportUri.value = uri
+    }
+
+    fun CancelImport()
+    {
+        _pendingImportUri.value = null
+    }
+
+    fun ConfirmImport(replaceAll: Boolean)
+    {
+        val uri = _pendingImportUri.value ?: return
+        _pendingImportUri.value = null
+        viewModelScope.launch {
+            _busy.value = true
+            val result = _backup.ImportFromUri(uri, replaceAll = replaceAll)
+            _busy.value = false
+            if (result.Succeeded && result.Data != null)
+            {
+                val summary = result.Data!!
+                val extra = buildString {
+                    if (summary.AudioCopied > 0)
+                    {
+                        append(" · 音频 ${summary.AudioCopied}")
+                    }
+                    if (summary.SettingsRestored)
+                    {
+                        append(" · 已恢复播放设置")
+                    }
+                }
+                ShowToast((result.ResultMsg.ifBlank { "导入完成" }) + extra, isError = false)
+                PlayerService.Send(_app, PlayerService.ActionRefreshQueue)
+            }
+            else
+            {
+                ShowToast(result.ResultMsg.ifBlank { "导入失败" }, isError = true)
+            }
+        }
+    }
+
+    fun SuggestExportFileName(): String
+    {
+        return WordBackup.SuggestFileName()
+    }
+
     fun ConsumeToast()
     {
         _toast.value = ""
+        _toastIsError.value = false
+    }
+
+    private fun ShowToast(message: String, isError: Boolean)
+    {
+        _toast.value = message
+        _toastIsError.value = isError
     }
 
     override fun onCleared()

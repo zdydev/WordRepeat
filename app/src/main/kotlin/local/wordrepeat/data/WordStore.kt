@@ -81,6 +81,56 @@ class WordStore(
         }
     }
 
+    /** 整库替换（重装恢复） */
+    suspend fun ReplaceAllAsync(words: List<WordEntity>)
+    {
+        _mutex.withLock {
+            Persist(words.sortedByDescending { it.AddedAt })
+        }
+    }
+
+    /**
+     * 按单词合并：已存在则覆盖元数据（保留较大 PlayCount / 较新 LastPlayed），不存在则追加。
+     * @return Pair(added, updated)
+     */
+    suspend fun MergeAllAsync(words: List<WordEntity>): Pair<Int, Int>
+    {
+        return _mutex.withLock {
+            val map = LinkedHashMap<String, WordEntity>()
+            for (existing in _words.value)
+            {
+                map[existing.Word] = existing
+            }
+            var added = 0
+            var updated = 0
+            for (incoming in words)
+            {
+                val key = incoming.Word
+                val old = map[key]
+                if (old == null)
+                {
+                    map[key] = incoming
+                    added += 1
+                }
+                else
+                {
+                    map[key] = old.copy(
+                        AudioPath = incoming.AudioPath.ifBlank { old.AudioPath },
+                        AddedAt = minOf(old.AddedAt, incoming.AddedAt),
+                        PlayCount = maxOf(old.PlayCount, incoming.PlayCount),
+                        LastPlayed = maxOf(old.LastPlayed, incoming.LastPlayed),
+                        MeaningZh = incoming.MeaningZh.ifBlank { old.MeaningZh },
+                        Phonetic = incoming.Phonetic.ifBlank { old.Phonetic },
+                        Note = incoming.Note.ifBlank { old.Note },
+                    )
+                    updated += 1
+                }
+            }
+            Persist(map.values.sortedByDescending { it.AddedAt })
+            added to updated
+        }
+    }
+
     private fun Persist(words: List<WordEntity>)
     {
         _words.value = words
@@ -107,11 +157,11 @@ class WordStore(
 
     companion object
     {
-        private const val FileName = "words.json"
+        const val FileName = "words.json"
     }
 }
 
 @Serializable
-private data class WordFile(
+data class WordFile(
     val Words: List<WordEntity> = emptyList(),
 )
