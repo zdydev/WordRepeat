@@ -31,6 +31,10 @@
 
 词库列表点喇叭与播放页共用同一套全局设置。
 
+## 浏览器划词（局域网）
+
+电脑 Chrome/Edge 加载 `browser-extension/`，手机 App **录入**页打开「局域网接收划词」，把地址和 Token 填进插件设置。网页划词右键即可同步到词库（需同一 Wi‑Fi）。详见 `browser-extension/README.md`。
+
 ## 另一台电脑怎么跑
 
 1. `git clone` / `git pull` 本仓库

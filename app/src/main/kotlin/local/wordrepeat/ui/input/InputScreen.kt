@@ -108,6 +108,8 @@ fun InputScreenContent(
             subtitle = "中文会自动译成英文，再下载发音和释义。",
         )
 
+        LanReceivePanel()
+
         OutlinedTextField(
             value = state.Draft,
             onValueChange = onDraftChange,

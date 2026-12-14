@@ -8,6 +8,7 @@ import local.wordrepeat.data.WordStore
 import local.wordrepeat.player.PlaybackPrefs
 import local.wordrepeat.player.PlayerSnapshot
 import local.wordrepeat.player.PlayerStateHub
+import local.wordrepeat.receive.LanReceivePrefs
 
 class WordRepeatApp : Application()
 {
@@ -26,6 +27,9 @@ class WordRepeatApp : Application()
     lateinit var Prefs: PlaybackPrefs
         private set
 
+    lateinit var LanReceive: LanReceivePrefs
+        private set
+
     override fun onCreate()
     {
         super.onCreate()
@@ -35,6 +39,7 @@ class WordRepeatApp : Application()
         Meanings = MeaningLookup()
         Words = WordRepository(Store, Audio, Meanings, this)
         Prefs = PlaybackPrefs(this)
+        LanReceive = LanReceivePrefs(this)
         PlayerStateHub.Publish(
             PlayerSnapshot(
                 Shuffle = Prefs.Shuffle,

@@ -100,7 +100,8 @@
 | 音频文件 | `files/audio/` | 库里只记路径 |
 | 播放 | `MediaPlayer` + `PlayerService` | 前台服务 + MediaSession + 音频焦点 |
 | 预览播放 | `PlaybackGateway` / `PreviewPlayer` | 列表喇叭与播放页共用偏好 |
-| 中文朗读 | `MeaningSpeaker`（TTS） | 首义、去括号 |
+| 中文朗读 | `MeaningSpeaker`（TTS） | 短义项压缩 |
+| 局域网接收 | `LanReceiveService` + NanoHTTPD | 浏览器插件 POST 加词 |
 | 音源 | 有道 dictvoice → Free Dictionary → 系统 TTS | 链式兜底 |
 
 ---
@@ -193,5 +194,7 @@ WordEntity
 | 锁屏前台服务 + MediaSession | ✅ |
 | JSON 持久化 + 本地音频缓存 | ✅ |
 | 柔和圆角 UI + 正式桌面图标 | ✅ |
+| 局域网 HTTP 接收划词（`POST /add`） | ✅ |
+| Chrome/Edge 划词右键插件 | ✅ |
 
 **验收标准不变**：骑车路上，手机揣兜里灭屏，从出门到公司，它能一个接一个、不中断地把词念完，念完留够你跟读的时间。做到了，这个 App 就成了。

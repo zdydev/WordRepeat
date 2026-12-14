@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>单词复读划词 · 设置</title>
+  <style>
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      margin: 16px;
+      min-width: 360px;
+      color: #17333a;
+      background: #f3f7fa;
+    }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    label { display: block; font-size: 12px; color: #4a6572; margin: 10px 0 4px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #bdc8cf;
+      border-radius: 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .row { display: flex; gap: 8px; margin-top: 14px; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .primary { background: #0f766e; color: #fff; }
+    .secondary { background: #d0e6f1; color: #17333a; }
+    #status { margin-top: 12px; font-size: 13px; color: #0f766e; min-height: 1.2em; }
+    .hint { font-size: 12px; color: #6e7880; margin-top: 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>连接单词复读 App</h1>
+  <label for="endpoint">局域网地址（手机录入页可复制）</label>
+  <input id="endpoint" placeholder="http://192.168.1.8:8787" />
+  <label for="token">Token</label>
+  <input id="token" placeholder="在 App 里复制 Token" />
+  <div class="row">
+    <button class="primary" id="save">保存</button>
+    <button class="secondary" id="test">测试连接</button>
+  </div>
+  <div id="status"></div>
+  <p class="hint">
+    1. 手机与电脑同一 Wi‑Fi<br />
+    2. App「录入」页打开「局域网接收划词」<br />
+    3. 复制地址和 Token 粘到这里<br />
+    4. 网页上划词 → 右键「加入单词复读」
+  </p>
+  <script src="options.js"></script>
+</body>
+</html>

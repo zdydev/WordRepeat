@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "单词复读划词",
+  "version": "1.0.0",
+  "description": "划词或右键，把单词同步到局域网里的单词复读 App",
+  "permissions": ["contextMenus", "storage", "notifications"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "单词复读划词",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
