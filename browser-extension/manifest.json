@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "单词复读划词",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "划词或右键，把单词同步到局域网里的单词复读 App",
-  "permissions": ["contextMenus", "storage", "notifications"],
+  "permissions": ["contextMenus", "storage", "notifications", "scripting", "activeTab", "tabs"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"
