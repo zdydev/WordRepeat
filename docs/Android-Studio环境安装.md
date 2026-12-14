@@ -8,17 +8,33 @@
 
 ## 只要下载这一个
 
-| 下载什么 | 官方地址 | 选哪个文件 |
-|---|---|---|
-| Android Studio | https://developer.android.com/studio | Windows 64 位的 `android-studio-rabbit3-windows.exe`（约 1.5 GB） |
+国内打不开 `developer.android.com` 时，优先用 Google **中国域名**（内容同源，通常能开）：
 
-中文安装说明：https://developer.android.com/studio/install?hl=zh-cn
+| 用途 | 地址 |
+|---|---|
+| **推荐下载页（国内）** | https://developer.android.google.cn/studio |
+| 中文安装说明 | https://developer.android.google.cn/studio/install?hl=zh-cn |
+| 国际官网（常打不开） | https://developer.android.com/studio |
 
-模拟器不用单独下载，装 Android Studio 时会带上。系统镜像在软件里面下。说明：https://developer.android.com/studio/run/emulator?hl=zh-cn
+| 下载什么 | 选哪个文件 |
+|---|---|
+| Android Studio | Windows 64 位、标着 Recommended 的 `.exe`（约 1.5 GB；文件名会随版本变，例如 `android-studio-*-windows.exe`） |
 
-官网要先同意协议，点 Windows 那一行的 exe。文件名是 `android-studio-rabbit3-windows.exe`。当前这版的 SHA-256：
+页面上先同意协议，再下 Windows 那一行的 exe。
 
-`540785cb5ef0c2e84cd078c8d5af2a1ce0b865a9aa53245b594097832d94552f`
+### 其它国内镜像（备用）
+
+若 `google.cn` 也慢，可到这些站找同名 Windows 安装包（核对文件名/体积；有条件再对一下官网公布的校验和）：
+
+- https://mirrors.tuna.tsinghua.edu.cn/android/repository/  
+  （清华：偏 SDK/系统镜像；Studio 安装包有时在其它目录或需从 google.cn 下）
+- https://mirrors.cloud.tencent.com/gradle/ 等镜像主要服务依赖，**安装包仍优先 google.cn**
+- 社区整理站（非官方，谨慎）：https://www.androiddevtools.cn/
+
+装好 Studio 后，**SDK / 模拟器镜像**建议在 Android Studio → Settings → Plugins/SDK 相关里配国内代理或镜像（如清华 `https://mirrors.tuna.tsinghua.edu.cn/android/repository/`），否则向导下 SDK 也会很慢。
+
+模拟器不用单独下载，装 Android Studio 时会带上。系统镜像在软件里面下：  
+https://developer.android.google.cn/studio/run/emulator?hl=zh-cn
 
 JDK、Kotlin、Gradle、Android SDK 都由 Android Studio 的安装向导带上，不用另外找安装包。
 

@@ -106,6 +106,7 @@ fun InputScreenContent(
         PageHeader(
             title = "录入",
             subtitle = "中文会自动译成英文，再下载发音和释义。",
+            accentTag = "划词可同步",
         )
 
         LanReceivePanel()

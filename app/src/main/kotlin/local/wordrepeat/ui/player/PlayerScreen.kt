@@ -98,6 +98,7 @@ fun PlayerScreenContent(
         PageHeader(
             title = "播放",
             subtitle = "下方设置全局生效，词库喇叭也用同一套。",
+            accentTag = "跟读模式",
             modifier = Modifier.align(Alignment.Start),
         )
 

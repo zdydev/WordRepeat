@@ -90,8 +90,13 @@ fun LibraryScreen(
             }
             else
             {
-                "共 ${state.Words.size} 个词 · 可导出备份，重装后再导入"
+                "共 ${state.Words.size} 个 · 当前显示 ${state.VisibleWords.size} 个"
             },
+            accentTag = "备份可导",
+            filterLabel = state.FilterLabel,
+            filterOptions = viewModel.FilterOptions(),
+            selectedFilterIndex = LibraryFilter.entries.indexOf(state.Filter).coerceAtLeast(0),
+            onFilterSelected = viewModel::SetFilter,
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -157,7 +162,7 @@ fun LibraryScreen(
         if (state.Words.isEmpty())
         {
             SoftPanel(
-                tonal = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonal = MaterialTheme.colorScheme.surfaceContainerLowest,
                 radius = SoftRadii.Panel,
             )
             {
@@ -174,6 +179,25 @@ fun LibraryScreen(
                 )
             }
         }
+        else if (state.VisibleWords.isEmpty())
+        {
+            SoftPanel(
+                tonal = MaterialTheme.colorScheme.surfaceContainerLowest,
+                radius = SoftRadii.Panel,
+            )
+            {
+                Text(
+                    text = "当前筛选没有结果",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "换一个筛选条件试试，例如「全部」。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         else
         {
             LazyColumn(
@@ -184,7 +208,7 @@ fun LibraryScreen(
                     .clip(RoundedCornerShape(SoftRadii.Chip)),
             )
             {
-                items(state.Words, key = { it.Word }) { word ->
+                items(state.VisibleWords, key = { it.Word }) { word ->
                     SoftWordRow(
                         word = word,
                         onOpen = { viewModel.OpenManage(word.Word) },

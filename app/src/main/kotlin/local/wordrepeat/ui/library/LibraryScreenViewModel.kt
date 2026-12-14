@@ -17,8 +17,20 @@ import local.wordrepeat.player.PlaybackGateway
 import local.wordrepeat.player.PlayerService
 import local.wordrepeat.player.PreviewPlayer
 
+enum class LibraryFilter
+{
+    All,
+    HasMeaning,
+    NoMeaning,
+    LowPractice,
+    Recent,
+}
+
 data class LibraryUiState(
     val Words: List<WordEntity> = emptyList(),
+    val VisibleWords: List<WordEntity> = emptyList(),
+    val Filter: LibraryFilter = LibraryFilter.All,
+    val FilterLabel: String = "全部",
     val Busy: Boolean = false,
     val ManagingWord: String? = null,
     val ManageMessage: String = "",
@@ -40,11 +52,13 @@ class LibraryScreenViewModel(
     private val _toast = MutableStateFlow("")
     private val _toastIsError = MutableStateFlow(false)
     private val _pendingImportUri = MutableStateFlow<Uri?>(null)
+    private val _filter = MutableStateFlow(LibraryFilter.All)
 
     private data class TipState(
         val Toast: String,
         val ToastIsError: Boolean,
         val PendingImportUri: Uri?,
+        val Filter: LibraryFilter,
     )
 
     val UiState: StateFlow<LibraryUiState> =
@@ -53,12 +67,16 @@ class LibraryScreenViewModel(
             _busy,
             _managingWord,
             _manageMessage,
-            combine(_toast, _toastIsError, _pendingImportUri) { toast, err, uri ->
-                TipState(toast, err, uri)
+            combine(_toast, _toastIsError, _pendingImportUri, _filter) { toast, err, uri, filter ->
+                TipState(toast, err, uri, filter)
             },
         ) { words, busy, managing, manageMessage, tip ->
+            val visible = ApplyFilter(words, tip.Filter)
             LibraryUiState(
                 Words = words,
+                VisibleWords = visible,
+                Filter = tip.Filter,
+                FilterLabel = FilterLabel(tip.Filter),
                 Busy = busy,
                 ManagingWord = managing,
                 ManageMessage = manageMessage,
@@ -71,6 +89,22 @@ class LibraryScreenViewModel(
             SharingStarted.WhileSubscribed(5_000),
             LibraryUiState(),
         )
+
+    fun SetFilter(index: Int)
+    {
+        val next = LibraryFilter.entries.getOrNull(index) ?: LibraryFilter.All
+        _filter.value = next
+    }
+
+    fun FilterOptions(): List<String>
+    {
+        return LibraryFilter.entries.map { FilterLabel(it) }
+    }
+
+    fun SelectedFilterIndex(): Int
+    {
+        return LibraryFilter.entries.indexOf(_filter.value).coerceAtLeast(0)
+    }
 
     fun OpenManage(word: String)
     {
@@ -209,5 +243,34 @@ class LibraryScreenViewModel(
     {
         PreviewPlayer.Stop()
         super.onCleared()
+    }
+
+    companion object
+    {
+        fun FilterLabel(filter: LibraryFilter): String
+        {
+            return when (filter)
+            {
+                LibraryFilter.All -> "全部"
+                LibraryFilter.HasMeaning -> "有释义"
+                LibraryFilter.NoMeaning -> "缺释义"
+                LibraryFilter.LowPractice -> "练得少"
+                LibraryFilter.Recent -> "最近加"
+            }
+        }
+
+        fun ApplyFilter(words: List<WordEntity>, filter: LibraryFilter): List<WordEntity>
+        {
+            return when (filter)
+            {
+                LibraryFilter.All -> words
+                LibraryFilter.HasMeaning -> words.filter { it.MeaningZh.isNotBlank() }
+                LibraryFilter.NoMeaning -> words.filter { it.MeaningZh.isBlank() }
+                LibraryFilter.LowPractice -> words
+                    .filter { it.PlayCount <= 2 }
+                    .sortedBy { it.PlayCount }
+                LibraryFilter.Recent -> words.sortedByDescending { it.AddedAt }.take(40)
+            }
+        }
     }
 }
